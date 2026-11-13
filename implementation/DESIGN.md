@@ -98,3 +98,32 @@ while searches cannot exclude private work or unindexed branches.
 Fixed files already appeared in the [GSoC 2021 plan](https://gvisor.dev/community/gsoc_2021/#implement-io_uring).
 Our contribution is implementation and validation. Our PR has not been opened;
 maintainer acceptance has not been established.
+
+## Contributing upstream
+
+Guidelines checked November 13 against current upstream:
+
+- Complete the [Google CLA](https://cla.developers.google.com/) before contributing.
+- Follow the [Code of Conduct](https://github.com/google/gvisor/blob/master/CODE_OF_CONDUCT.md):
+  respectful discussion, constructive review, and protection of others' privacy.
+- The [contribution guide](https://gvisor.dev/contributing/) allows AI assistance;
+  contributors must review, validate, own, and explain their changes. Follow the
+  style guide; core/runtime code prohibits cgo, and unsafe imports require
+  filenames ending in `_unsafe.go`.
+- Run `rtk proxy bazel test ...` before review. Amend review fixes into the same
+  commit; multiple commits must be separate logical units, since the merge bot
+  does not squash them.
+
+**Recommended start:** join `#gvisor-dev` through the
+[CNCF Slack invitation](https://slack.cncf.io/), discuss the registered-file scope
+and overlapping work, then prepare one small compatibility change. READV
+positional offsets are a candidate to discuss before the larger registration
+table and lifetime work.
+
+Use a Linux VM for runtime validation on this Mac. Adapt a harness case into
+[`test/syscalls/linux/io_uring.cc`](https://github.com/google/gvisor/blob/master/test/syscalls/linux/io_uring.cc)
+with existing GoogleTest/RAII utilities. The
+[syscall-test guide](https://github.com/google/gvisor/blob/master/test/syscalls/README.md)
+recommends passing the test on native Linux first, then testing gVisor. Keep the
+standalone Go harness as our comparison tool; submit the fix with its upstream
+regression test.
