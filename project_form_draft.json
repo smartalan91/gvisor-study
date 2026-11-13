@@ -1,0 +1,16 @@
+{
+  "status": "prefilled draft only; not submitted",
+  "topic_status": "recommended option; not yet chosen by user",
+  "missing": [
+    "Name 2 / ID 2",
+    "Additional teammates, if any",
+    "User topic selection"
+  ],
+  "prefilled_url": "https://docs.google.com/forms/d/e/1FAIpQLScWoh77VPRBNVzoYCBjk6NeUwkBKUBCCl0q4HLcw9kL8Z5QPg/viewform?usp=pp_url&entry.576133391=Xinsheng+Ooi+%2F+113062362&entry.501289970=eBPF-Guided+CPU+Resource+Control+for+Latency-Sensitive+Containers.+Compare+static+limits%2C+a+simple+reactive+controller%2C+and+eBPF-guided+control+under+bursty+workloads.&entry.1577931526=HarvestContainers+%28NSDI+2026%29%3A+https%3A%2F%2Fwww.usenix.org%2Fconference%2Fnsdi26%2Fpresentation%2Fhall+%3B+uslice+%28eBPF+2026%29%3A+https%3A%2F%2Fdl.acm.org%2Fdoi%2F10.1145%2F3837779.3838168+%3B+Linux+cgroup+v2%3A+https%3A%2F%2Fdocs.kernel.org%2Fadmin-guide%2Fcgroup-v2.html",
+  "fields": {
+    "usp": "pp_url",
+    "entry.576133391": "Xinsheng Ooi / 113062362",
+    "entry.501289970": "eBPF-Guided CPU Resource Control for Latency-Sensitive Containers. Compare static limits, a simple reactive controller, and eBPF-guided control under bursty workloads.",
+    "entry.1577931526": "HarvestContainers (NSDI 2026): https://www.usenix.org/conference/nsdi26/presentation/hall ; uslice (eBPF 2026): https://dl.acm.org/doi/10.1145/3837779.3838168 ; Linux cgroup v2: https://docs.kernel.org/admin-guide/cgroup-v2.html"
+  }
+}
