@@ -1,7 +1,7 @@
 # Registered-file comparison harness
 
 **Updated November 13, 2026.** A dependency-free Go fixture for Linux ARM64/AMD64.
-The Sentry runtime patch is still pending. [Executed checks](../research/gvisor_verification.md).
+The Sentry runtime patch is still pending. [Project status](../README.md#current-status).
 
 It checks ordinary READV, registration rollback, sparse slots, fixed reads,
 positive offsets/EOF, close/reuse, partial updates, SKIP/removal, and unregister.
@@ -53,7 +53,6 @@ Partial-update expectations come from Linux v6.12 source and still need a native
 run. Current coverage excludes offset `-1`, concurrent stress, leak accounting,
 and checkpoint/restore. Local unit tests check ABI layout and bounds only.
 
-The patch plan is deliberately small: **owned file table → fixed-file lookup →
-partial updates**, using existing VFS references. See the
-[proposal](../gvisor_project_proposal.md), [design rules](../research/gvisor_semantics_audit.md),
-and [pinned source audit](../research/gvisor_source_audit.md).
+The patch plan is **owned file table → fixed-file lookup → partial updates**,
+using existing VFS references. See the [project plan](../README.md) and
+[design and source evidence](DESIGN.md).

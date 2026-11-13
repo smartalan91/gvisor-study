@@ -69,7 +69,7 @@ serialization, better prefetch, shorter pauses, incremental checkpoints, and
 shared pages between restored copies—directions, not delivery promises.
 [Maintainer outlook](https://gvisor.dev/blog/2026/11/12/checkpoint-restore/).
 
-Our [registered-file contribution](../gvisor_project_proposal.md) fits the
+Our [registered-file contribution](../README.md#implementation-plan) fits the
 compatibility goal: preserve file identity across descriptor close/reuse, then
-verify behavior against Linux. The [fresh source audit](gvisor_source_audit.md)
+verify behavior against Linux. The [source audit](../implementation/DESIGN.md#existing-implementation)
 confirms the gap. It does not establish an LLM speedup or application enablement.
