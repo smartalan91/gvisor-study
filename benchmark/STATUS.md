@@ -38,7 +38,7 @@ Young et al.（HotCloud '19）的數字已對照論文原文，整理在 `README
 
 ## 進行中
 
-- 12/8 報告用的投影片內容與講稿（預計 2026-12-07 完成）。
+- 12/8 報告用的投影片內容與講稿：草稿在 [`presentation/2026-12-08.md`](presentation/2026-12-08.md)，負責組員尚未審閱（預計 2026-12-07 定稿）。
 - 完整的設定對照：platform、syscall patching、directfs、rootfs overlay、網路模式（預計 2026-12-20 完成）。
 - Host system call 統計：gVisor 實際對 host kernel 發出哪些 system call（預計 2026-12-20 完成）。
 
@@ -49,7 +49,7 @@ Young et al.（HotCloud '19）的數字已對照論文原文，整理在 `README
 
 ## 可以提供給其他子題
 
-- 圖：`benchmark/results/2026-12-03-round1/figures/`。`01_overview.png` 是所有指標相對於 runc 的倍數，其餘五張是分項的長條圖，可以直接放進投影片。
+- 圖：`benchmark/results/2026-12-03-round1/figures/`。`01_overview.png` 是所有指標相對於 runc 的倍數，`02` 到 `06` 是分項的長條圖，`slide_` 開頭的兩張是為投影片精簡過的版本。
 - 原始資料：同一個資料夾的 `records.jsonl`（每一筆量測）與 `raw/`（每個容器的原始輸出）。
 - `improvements/`：上表與「已驗證的機制」可以當作改進方向的依據。網路（netstack）與小區塊的隨機 I/O 是目前差距最大的兩項；syscall patching 只對特定的指令序列有效。
 - `roadmap/`：directfs 取代經過 Gofer 的檔案存取、systrap 的 syscall patching，這兩項的效果我們都有數字。我們沒有量 ptrace platform。systrap 與 WSL2 衝突的案例可以當作相容性限制的實例。
