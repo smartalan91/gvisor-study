@@ -30,20 +30,94 @@ gVisor 官方的 [Performance Guide](https://gvisor.dev/docs/architecture_guide/
 
 每個項目對應 gVisor 的一個元件，用來解釋開銷的來源。
 
-| 面向 | 量測方式 | 對應的 gVisor 元件 |
-|---|---|---|
-| 啟動時間 | 重複建立並結束一個空容器 | sandbox 建立（Sentry、gofer） |
-| System call | 重複呼叫 `getpid` 等輕量 system call | platform 的攔截成本 |
-| 記憶體配置 | 重複 `mmap` / `munmap` | Sentry 的記憶體管理 |
-| 檔案 I/O | 大量小檔的開啟與關閉、`fio` | gofer、directfs、rootfs overlay |
-| 網路 | `iperf3`、nginx 壓力測試 | netstack |
-| 純運算 | CPU-bound 的工作負載 | 預期接近原生，作為對照 |
-| 記憶體用量 | 閒置容器在 host 上佔用的記憶體 | Sentry 本身的開銷 |
+| 面向 | 量測方式 | 重複次數 | 對應的 gVisor 元件 |
+|---|---|---|---|
+| 啟動時間 | `docker run --rm alpine true` 從下指令到結束的時間 | 20 | sandbox 建立（Sentry、Gofer） |
+| System call | 連續呼叫 `getppid` 2 秒，算每次的時間。分別用 libc 的 `getppid()` 與 `syscall(SYS_getppid)` 呼叫 | 5 | platform 的攔截成本 |
+| 記憶體配置 | `mmap` + `munmap` 64 KiB；`mmap` 1 MiB 後每個 page 寫一個 byte | 5 | Sentry 的記憶體管理、page fault 的處理 |
+| 檔案 metadata | open + close 既有的檔案；建立、寫入 4 KiB、刪除。各在 image rootfs、bind mount、tmpfs 上做一次 | 5 | Gofer、directfs、rootfs overlay、Sentry 內部的 tmpfs |
+| 檔案讀寫 | `fio` 在 bind mount 上循序（1 MiB）與隨機（4 KiB）讀寫 256 MiB 的檔案，各 8 秒 | 5 | 同上 |
+| 網路吞吐量 | `iperf3` 10 秒，傳入與傳出兩個方向 | 3 | netstack |
+| HTTP | nginx 提供 1 KiB 的靜態檔，`wrk` 用 64 條連線壓 10 秒；另測每個 request 開新連線 | 3 | netstack、檔案讀取 |
+| 純運算 | 512×512 矩陣乘法 60 次 | 5 | 幾乎不做 system call，預期接近 runc，作為對照 |
+| 記憶體用量 | 閒置容器的 containerd shim 及其所有子行程的 PSS 總和 | 3 | Sentry、Gofer 本身的開銷（Kata 則是 QEMU） |
+
+### 量測方法
+
+- 四個 runtime 執行同一個映像檔 `vt-bench`（[`image/`](image/)）。micro-benchmark 是我們自己寫的 C 程式（[`image/src/`](image/src/)），靜態連結，不依賴映像檔裡的其他東西。
+- 除了啟動時間與記憶體用量，每個容器都限制 `--cpus 2 --memory 2g`，避免某個 runtime 因為用了更多核心而佔便宜。
+- 網路測試的 server 在受測的 runtime 裡，client 固定是不設資源限制的 runc 容器，兩者透過 Docker bridge 連線。
+- `fio` 用 buffered I/O，而且不清 host 的 page cache。要比的是各 runtime 的 I/O 路徑，不是磁碟；如果讓 `fio` 清 cache，只有 runc 會真的讀磁碟，gVisor 與 Kata 反而看起來比原生快。
+- 每一輪輪流更換 runtime 的先後順序，正式量測前每個 runtime 先跑一個不計入的容器。
+- 結果取各次量測的中位數，圖上另外畫出最小值到最大值。
+
+驅動程式是 [`run/bench.py`](run/bench.py)，只用 Python 標準函式庫。每量完一筆就寫進 `records.jsonl`，容器的原始輸出留在 `raw/`。
+
+### 執行量測
+
+```powershell
+# 第一次，或 image/ 有修改時（docker build 要連 registry，量測模式下會失敗）
+wsl -d vt-gvisor -u root -- bash /mnt/c/<repo 路徑>/benchmark/run/build_image.sh
+
+# 跑一輪：切到量測模式、量測、把結果複製到 results\<名稱>、切回一般模式、畫圖
+.\benchmark\tools\measure.ps1 -Name <名稱>          # 完整一輪，約 35 分鐘
+.\benchmark\tools\measure.ps1 -Name try -Quick      # 約 4 分鐘，只用來確認流程能跑
+```
+
+只想重畫圖：`python benchmark\run\plot.py benchmark\results\<名稱>`（需要 matplotlib）。
 
 ### Profiling
 
-- **設定對照**：逐一切換 gVisor 的 platform、directfs、網路模式，估計各元件貢獻的開銷。
-- **Host system call 統計**：比較 runc 容器與 gVisor Sentry 實際對 host kernel 發出的 system call 種類與次數。
+- **設定對照**：逐一切換 gVisor 的 platform、syscall patching、directfs、rootfs overlay、網路模式，估計各元件貢獻的開銷。額外的 runtime 由 [`setup/04_ablation_runtimes.sh`](setup/04_ablation_runtimes.sh) 註冊。syscall patching 與 directfs 已有初步結果（見下方），完整的對照尚未進行。
+- **Host system call 統計**：比較 runc 容器與 gVisor Sentry 實際對 host kernel 發出的 system call 種類與次數。尚未進行。
+
+## 第一輪結果（2026-12-03）
+
+四個 runtime 共 500 筆量測，沒有失敗的。完整數字在 [`results/2026-12-03-round1/summary.md`](results/2026-12-03-round1/summary.md)，分項的圖在同一個資料夾的 `figures/`。
+
+![各 runtime 相對於 runc 的成本倍數](results/2026-12-03-round1/figures/01_overview.png)
+
+### 量到的事實
+
+1. **純運算沒有代價。** 矩陣乘法在四個 runtime 下都是 1.78 到 1.79 秒。
+2. **gVisor 的代價在 system call。** 一次 `getppid()`：runc 74.6 ns，gVisor systrap 746 ns（10 倍），gVisor KVM 392 ns（5.3 倍）。
+3. **systrap 的 system call 成本取決於指令怎麼寫。** 同一個 system call 改用 `syscall(SYS_getppid)` 呼叫，systrap 變成 1.91 µs（25 倍），其他三個 runtime 不變。原因是 systrap 會把 `mov $N,%eax; syscall` 這個指令序列改寫成跳到 trampoline，而 `syscall()` 函式的指令序列不符合。用 `--systrap-disable-syscall-patching` 關掉改寫後，`getppid()` 也變成 1.90 µs（[對照測試](results/2026-12-03-ablation-probe/README.md)）。
+4. **兩個 platform 各有擅長，沒有哪一個全面比較快。** KVM platform 在 `getppid()`（392 ns 對 746 ns）、`mmap` + `munmap`（11.5 µs 對 21.8 µs）、nginx keep-alive（26.3K 對 11.1K req/s）較快。systrap 在寫入新 page（每個 page 1.80 µs 對 5.76 µs）、bind mount 上的 open + close（4.56 µs 對 14.9 µs）、`fio` 隨機讀取（430K 對 89.1K IOPS）較快。
+5. **檔案 metadata 是 gVisor 改善最多的地方。** bind mount 上的 open + close 是 runc 的 5.8 倍（systrap）。關掉 directfs、改回透過 Gofer 之後是 85.4 µs，約 runc 的 109 倍（[對照測試](results/2026-12-03-ablation-probe/README.md)）。
+6. **檔案讀寫看區塊大小。** `fio` 循序讀寫 1 MiB，gVisor 有 runc 的 77% 到 88%。隨機讀寫 4 KiB 只剩 32% 到 36%（systrap）或 7% 到 8%（KVM）。
+7. **網路是 gVisor 最弱的一項。** `iperf3` 吞吐量是 runc 的 30% 到 57%。nginx keep-alive 的 request 數是 runc 的 9%（systrap）或 21%（KVM），p99 延遲從 0.83 ms 變成 26.4 ms（systrap）或 5.1 ms（KVM）。
+8. **啟動與記憶體，gVisor 接近 runc，Kata 差一個量級。** `docker run` 從下指令到結束：runc 493 ms，gVisor 478 到 496 ms，Kata 3.36 s。閒置容器在 host 上占用的記憶體：runc 11.9 MiB，gVisor 55.6 MiB（Sentry 約 34、Gofer 約 11、containerd shim 約 11），Kata 249 MiB（QEMU 約 221）。
+9. **Kata 的強弱項和 gVisor 相反。** guest 內部就能完成的操作比 runc 還快：`getppid()` 44.1 ns、tmpfs 上的 open + close 310 ns。要碰到 host 檔案的操作最慢：bind mount 上的 open + close 82.8 µs，是 runc 的 106 倍；`fio` 隨機寫入是 runc 的 3%。
+
+### 和 2019 年的論文對照
+
+論文的數字見「先前研究的數字」。兩邊的硬體、kernel 與量測程式都不同，只能比相對於 runc 的倍數，而且只能看量級。
+
+| 項目 | 論文（2019，KVM platform，裸機） | 我們（2026，巢狀虛擬化） |
+|---|---|---|
+| System call | 2.2 倍（`gettimeofday`） | KVM 5.3 倍、systrap 10 倍（`getppid`） |
+| open + close，Sentry 內部的 tmpfs | 12 倍 | KVM 2.5 倍、systrap 3.7 倍 |
+| open + close，host 上的檔案 | 216 倍（external tmpfs，經過 Gofer） | KVM 19 倍、systrap 5.8 倍（bind mount，directfs）；關掉 directfs 後 systrap 109 倍 |
+| 啟動 | gVisor 比 runc 慢 10%（1.117 s 對 1.014 s） | 沒有差別（0.48 s 對 0.49 s） |
+| 網路吞吐量 | runc 的 34%（`wget` 下載 1 GB） | runc 的 30% 到 57%（`iperf3`） |
+
+### 還沒驗證的解釋
+
+以下是我們對結果的推測，引用時請標明未驗證。
+
+- KVM platform 在 page fault 與 host 檔案操作上比 systrap 慢，是因為這些操作會造成 VM exit，而我們在巢狀虛擬化下執行，VM exit 特別貴。gVisor 的 [Releasing Systrap](https://gvisor.dev/blog/2023/04/28/systrap-release/) 提到 KVM platform 在巢狀虛擬化下效能會明顯受影響，但沒有給數字。
+- Kata 的 system call 比 runc 快，是因為兩邊的 kernel 設定不同。已確認的部分：Kata guest kernel 的 `/sys/devices/system/cpu/vulnerabilities/` 顯示 Spectre 類的緩解措施都沒開（`Vulnerable`），WSL 的 kernel 則開著 Enhanced IBRS 等；Kata 預設不在 guest 內套用 seccomp（`disable_guest_seccomp = true`），而 runc 的容器有 Docker 預設的 seccomp profile。拿掉 seccomp profile 後 runc 的 `getppid()` 約 65 ns（非正式量測，沒有留下紀錄），所以 seccomp 只能解釋一小部分。
+- Kata 在 host 檔案上慢，是因為每個操作都要經過 virtiofs 到 host 上的 virtiofsd。
+- 關掉 directfs 不影響 image rootfs 上的 open + close，是因為 root mount 預設的 `--file-access=exclusive` 讓 Sentry 可以快取。
+
+### 量測的限制
+
+- 所有 runtime 都在 WSL2 這台 VM 裡執行，`runsc-kvm` 與 `kata` 是巢狀虛擬化。換成裸機，這兩者的數字預期會比較好。
+- 量測在筆電上進行，Windows 的背景負載沒有隔離。兩輪完整量測（另一輪是修正 system call 測試前的試跑，沒有放進 repo）的中位數很接近，但每個指標只重複 3 到 20 次。
+- Kata 的容器在 guest 內看到 3 個 CPU（Kata 預設給 guest 1 個 vCPU，再加上 `--cpus 2`），其他 runtime 是 2 個 CPU 的時間配額。
+- 啟動時間包含 Docker 與 containerd 自己的時間。runc 也要 0.49 秒，gVisor 建立 sandbox 的成本可能被這段時間蓋過。
+- `fio` 讀寫的是 host page cache 裡的 256 MiB 檔案，量的是 I/O 路徑，不代表磁碟效能。
+- 網路測試的兩端在同一台機器上，沒有經過實體網卡。
 
 ## 實驗環境
 
@@ -104,6 +178,22 @@ failed to install seccomp notify rules: device or resource busy
 - 改用 `networkingMode=nat` 也可以避開。這台機器設定 NAT 會失敗並退回 VirtioProxy，所以無法測試。
 
 這個過濾器也會讓每個 host system call 多經過一次過濾，所以即使是能執行的 runtime，在預設模式下量到的 system call 成本也會偏高。因此四個 runtime 一律在 `networkingMode=none` 下量測。
+
+## 先前研究的數字
+
+Young et al.（HotCloud '19）是最常被引用的 gVisor 效能研究。以下數字已對照論文原文，可以直接引用。
+
+| 項目 | 論文的結果 | 出處 |
+|---|---|---|
+| 環境 | 裸機（CloudLab，2 顆 8 核 Intel E5-2630、128 GB RAM），Ubuntu 16.04（kernel 4.4.0），Docker 18.09.3 | §3 |
+| 比較對象 | native、runc、gVisor 的 KVM platform 與 ptrace platform | §3 |
+| System call | `gettimeofday`：native 0.22 µs、runc 0.29 µs、gVisor KVM 0.63 µs（Sentry 內部處理），是 runc 的 2.2 倍。需要呼叫 host 時 5.96 µs，需要 Gofer 時 45.5 µs | §3.2、Figure 3 |
+| 啟動加結束 | runc 1.014 s、gVisor KVM 1.117 s、gVisor ptrace 1.181 s | §3.1 |
+| 記憶體配置 | `malloc` 的配置速率是 native 的 40%，也就是慢 2.5 倍 | §3.3 |
+| 網路 | 用 `wget` 下載 1 GB 檔案，gVisor KVM 的吞吐量約為其他系統的 34%，也就是慢 2.8 倍 | §3.4 |
+| 檔案 open + close | native 2.04 µs、runc 2.40 µs、Sentry 內部的 tmpfs 28.4 µs（runc 的 12 倍）、經過 Gofer 的 external tmpfs 518 µs（runc 的 216 倍） | §3.5、Figure 6 |
+
+和我們的量測相比要注意三個差異：論文在裸機上量，我們在巢狀虛擬化下量；論文量的是 KVM 與 ptrace platform，現在預設的 systrap 當時還不存在；論文的 external tmpfs 經過以 9P 通訊的 Gofer，現在預設是 directfs。
 
 ## 參考資料
 
