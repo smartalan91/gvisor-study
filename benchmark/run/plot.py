@@ -78,6 +78,12 @@ BAR_FIGURES = [  # file name, title, columns, metrics
     ("06_startup_memory", "啟動時間與閒置記憶體", 2, ["startup", "mem_idle_total"]),
 ]
 
+# Panels that share one scale, so bar lengths can be compared between them.
+SHARED_SCALE_FIGURES = [
+    ("slide_syscall_paths", "同一個 system call，兩種呼叫方式（兩張圖的刻度相同）", 2,
+     ["syscall_getppid", "syscall_getppid_indirect"]),
+]
+
 OVERVIEW_ROWS = [  # group heading, metrics
     ("CPU", ["cpu_matmul"]),
     ("System call 與記憶體配置", ["syscall_getppid", "mmap_map", "mmap_touch_page"]),
@@ -85,6 +91,13 @@ OVERVIEW_ROWS = [  # group heading, metrics
               "fio_seqread", "fio_randread", "fio_randwrite"]),
     ("網路", ["iperf_into_container", "iperf_out_of_container", "http_keepalive_rps",
               "http_newconn_rps"]),
+    ("啟動與記憶體", ["startup", "mem_idle_total"]),
+]
+
+SLIDE_ROWS = [  # the same table cut down to what fits on one slide
+    ("運算", ["cpu_matmul"]),
+    ("System call 與記憶體配置", ["syscall_getppid", "mmap_map"]),
+    ("I/O", ["files_openclose_bind", "fio_randread", "http_keepalive_rps"]),
     ("啟動與記憶體", ["startup", "mem_idle_total"]),
 ]
 
@@ -154,7 +167,8 @@ def rounded_bar(x1, y0, y1, rx, ry):
     return MplPath(verts, [M, L, C, C, C, L, C, C, C, L, MplPath.CLOSEPOLY])
 
 
-def draw_bars(ax, width_in, height_in, metric, per_runtime, unit):
+def draw_bars(ax, width_in, height_in, metric, per_runtime, unit, top=None):
+    """Draw one panel. `top` fixes the largest value on the axis, to share a scale between panels."""
     present = [rt for rt in RUNTIMES if per_runtime.get(rt[0])]
     medians = {key: statistics.median(per_runtime[key]) for key, _, _ in present}
     base = medians.get("runc")
@@ -166,7 +180,8 @@ def draw_bars(ax, width_in, height_in, metric, per_runtime, unit):
 
     # Leave room at the right for the longest value label.
     label_in = max(len(text) for text in labels.values()) * 0.072 + 0.15
-    top = max(max(per_runtime[key]) for key, _, _ in present)
+    if top is None:
+        top = max(max(per_runtime[key]) for key, _, _ in present)
     xmax = top / (1 - min(0.65, label_in / width_in))
     rows = len(RUNTIMES)
     ax.set_xlim(0, xmax)
@@ -195,10 +210,14 @@ def draw_bars(ax, width_in, height_in, metric, per_runtime, unit):
     ax.set_facecolor(SURFACE)
 
 
-def bar_figure(path, title, ncols, metrics, values, units):
+def bar_figure(path, title, ncols, metrics, values, units, shared_scale=False):
+    """Small multiples, one panel per metric. With shared_scale, bar lengths compare across panels."""
     metrics = [m for m in metrics if m in values]
     if not metrics:
         return False
+    top = None
+    if shared_scale:
+        top = max(v for m in metrics for samples in values[m].values() for v in samples)
     nrows = math.ceil(len(metrics) / ncols)
     width, margin, gutter = 10.0, 0.25, 1.1          # inches; gutter holds the runtime names
     plot_h, head_h, gap_h = 0.27 * len(RUNTIMES), 0.55, 0.22
@@ -221,7 +240,7 @@ def bar_figure(path, title, ncols, metrics, values, units):
                  fontweight="bold", color=INK, va="center")
         fig.text(cell_x / width, (cell_top - 0.37) / height, f"{better} · 每個 runtime 量 {count} 次",
                  fontsize=8.5, color=INK2, va="center")
-        draw_bars(ax, plot_w, plot_h, metric, values[metric], units[metric])
+        draw_bars(ax, plot_w, plot_h, metric, values[metric], units[metric], top)
     fig.text(margin / width, 0.2 / height,
              "長條是中位數，細線是各次量測的最小到最大值，括號內是相對於 runc 的倍數。"
              "每個容器限制 2 CPU、2 GiB。",
@@ -249,9 +268,9 @@ def ink_on(rgba):
     return "#ffffff" if luminance < 0.3 else INK
 
 
-def overview_figure(path, values, units):
+def overview_figure(path, values, units, rows):
     groups = [(name, [m for m in metrics if values.get(m, {}).get("runc")])
-              for name, metrics in OVERVIEW_ROWS]
+              for name, metrics in rows]
     groups = [(name, metrics) for name, metrics in groups if metrics]
     others = [rt for rt in RUNTIMES[1:] if any(rt[0] in values[m] for _, ms in groups for m in ms)]
     if not groups or not others:
@@ -356,7 +375,7 @@ def write_table(path, values, units, title):
             cells.append(cell)
         count = max(len(v) for v in per_runtime.values())
         lines.append(f"| {label} | {better} | {count} | " + " | ".join(cells) + " |")
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
 def main():
@@ -373,11 +392,13 @@ def main():
     figures = args.results / "figures"
     figures.mkdir(exist_ok=True)
     written = []
-    if overview_figure(figures / "01_overview.png", values, units):
-        written.append("01_overview.png")
-    for name, title, ncols, metrics in BAR_FIGURES:
-        if bar_figure(figures / f"{name}.png", title, ncols, metrics, values, units):
+    for name, rows in (("01_overview", OVERVIEW_ROWS), ("slide_overview", SLIDE_ROWS)):
+        if overview_figure(figures / f"{name}.png", values, units, rows):
             written.append(f"{name}.png")
+    for shared, specs in ((False, BAR_FIGURES), (True, SHARED_SCALE_FIGURES)):
+        for name, title, ncols, metrics in specs:
+            if bar_figure(figures / f"{name}.png", title, ncols, metrics, values, units, shared):
+                written.append(f"{name}.png")
     write_table(args.results / "summary.md", values, units, f"量測結果：{args.results.name}")
     print(f"wrote {len(written)} figures to {figures} and {args.results / 'summary.md'}")
 
