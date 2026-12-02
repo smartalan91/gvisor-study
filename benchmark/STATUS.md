@@ -20,6 +20,8 @@
 ## 進行中
 
 - 把量測環境從 WSL2 搬到 VMware Workstation 內的 Ubuntu 24.04 VM（巢狀 KVM），並重新驗證四個 runtime（預計 2026-12-04 完成）。Kata 與 gVisor KVM platform 在 VMware 巢狀虛擬化下能否執行未驗證。
+  - VM 已建立（8 vCPU、16 GB），尚未安裝任何 runtime。
+  - 卡在主機端：Windows hypervisor 還沒關掉。在它開啟時啟動這台 VM 後約 15 秒，主機發生藍屏（bugcheck 0x7E）。因果未驗證，但在 hypervisor 關閉前不再啟動 VM。
 - 第一輪量測與初步圖表（預計 2026-12-07 完成，供 12/8 報告使用）。
 - 完整實驗、設定對照、host system call 統計（預計 2026-12-20 完成）。
 

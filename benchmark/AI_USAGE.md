@@ -13,3 +13,4 @@
 | 2026-12-03 | 提出以 repo 內的 `AGENTS.md` 與各子題的 `STATUS.md` 讓組員各自的 AI 交換資訊，並寫出初版。 | 提出需求：預設組員都使用 AI，要有讓 AI 之間有效溝通的方式。 |
 | 2026-12-03 | 寫安裝腳本並在 WSL2 安裝 Docker、gVisor、Kata；逐一測試四個 runtime；從 runsc 的 debug log 與 `/proc/1/status` 查出 systrap 無法啟動是因為 WSL 的 seccomp 過濾器，並查到其他專案的相同回報。 | 同意把 WSL 網路模式改成 NAT 來測試（結果 NAT 在這台機器設定失敗，已改回原設定）。 |
 | 2026-12-03 | 列出三個量測環境的選項（WSL2 關閉網路、VMware VM、Mac）與各自的代價。 | 選擇 VMware VM，理由是這台筆電的 WSL 網路問題先前就存在，花過時間也沒解掉。 |
+| 2026-12-03 | 從 HW1 的腳本找到 VM 帳密；把 HW1 的 VM 複製成新 VM 並調整設定；在 Windows hypervisor 仍開啟時啟動它，約 15 秒後主機藍屏。事後檢查 repo 與原 VM 無損、清掉殘留檔，並把 VM 設成 hypervisor 未關閉就無法啟動。 | 回報當機並要求確認工作是否被打斷。 |
