@@ -19,7 +19,7 @@
 
 ## 進行中
 
-- 決定 systrap 要在哪個環境量測（WSL2 換網路模式、VMware VM、或 Apple Silicon Mac），預計 2026-12-04 決定。
+- 把量測環境從 WSL2 搬到 VMware Workstation 內的 Ubuntu 24.04 VM（巢狀 KVM），並重新驗證四個 runtime（預計 2026-12-04 完成）。Kata 與 gVisor KVM platform 在 VMware 巢狀虛擬化下能否執行未驗證。
 - 第一輪量測與初步圖表（預計 2026-12-07 完成，供 12/8 報告使用）。
 - 完整實驗、設定對照、host system call 統計（預計 2026-12-20 完成）。
 

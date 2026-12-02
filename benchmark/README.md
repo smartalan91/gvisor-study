@@ -47,6 +47,8 @@ gVisor 官方的 [Performance Guide](https://gvisor.dev/docs/architecture_guide/
 
 ## 實驗環境
 
+> 2026-12-03 更新：因為下方「已知問題」中的 systrap 衝突，量測環境將改成 VMware Workstation 內的 Ubuntu 24.04 VM（巢狀 KVM）。這一節目前描述的是做可行性驗證時的 WSL2 環境，VM 建好並驗證後會更新。
+
 | 項目 | 內容 |
 |---|---|
 | 硬體 | Intel Core i7-13620H（10 核 16 緒）、32 GB RAM |
@@ -88,7 +90,7 @@ failed to install seccomp notify rules: device or resource busy
 - Linux 規定一條 seccomp 過濾器鏈上只能有一個 listener，WSL 為了攔截 `bind()` 已經佔用了它。
 - 改用 `networkingMode=nat` 可以避開。但這台機器設定 NAT 會失敗並退回 VirtioProxy，原因未查明。
 
-解法待定。這個過濾器也會讓每個 host system call 多經過一次過濾，所以即使是能執行的 runtime，在這個模式下量到的 system call 成本也會偏高。
+這個過濾器也會讓每個 host system call 多經過一次過濾，所以即使是能執行的 runtime，在這個模式下量到的 system call 成本也會偏高。因此我們決定改在 VMware VM 量測，四個 runtime 都在沒有這個過濾器的環境下比較。
 
 ## 參考資料
 
