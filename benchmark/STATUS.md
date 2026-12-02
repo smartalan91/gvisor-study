@@ -4,16 +4,22 @@
 
 ## 可以引用的結論
 
-還沒有量測結果。
+還沒有效能量測結果。
 
-已確定的範圍（詳見 [`README.md`](README.md)）：
-- 比較對象：runc、gVisor（systrap）、gVisor（KVM platform）、Kata Containers。Kata 能否在實驗環境執行未驗證。
+已驗證（詳見 [`README.md`](README.md)）：
+- 在 WSL2（kernel 6.6.87.2）的巢狀虛擬化下，runc、gVisor KVM platform（runsc release-20261130.0）、Kata Containers 4.4.0（QEMU）都能透過 Docker 29.10.1 執行。
+- gVisor 預設的 systrap platform 在 WSL2 的 mirrored 網路模式下無法啟動。原因是 WSL 在每個行程上裝了 seccomp 過濾器，systrap 要安裝自己的 seccomp user notification listener 時 kernel 回傳 `EBUSY`。Docker 顯示的錯誤訊息是誤導的 `out of memory`。
+
+未驗證：
+- 上述過濾器是 WSL 為了攔截 `bind()` 而裝的、改用 NAT 模式可以避開。這是其他專案的回報。
+
+已確定的範圍：
+- 比較對象：runc、gVisor（systrap）、gVisor（KVM platform）、Kata Containers。
 - 量測項目：啟動時間、system call、記憶體配置、檔案 I/O、網路、純運算、記憶體用量。
-- 實驗環境是 WSL2，用到 KVM 的組別是在巢狀虛擬化下執行。
 
 ## 進行中
 
-- 建置實驗環境、驗證各 runtime 能否執行（預計 2026-12-04 完成）。
+- 決定 systrap 要在哪個環境量測（WSL2 換網路模式、VMware VM、或 Apple Silicon Mac），預計 2026-12-04 決定。
 - 第一輪量測與初步圖表（預計 2026-12-07 完成，供 12/8 報告使用）。
 - 完整實驗、設定對照、host system call 統計（預計 2026-12-20 完成）。
 
@@ -24,6 +30,8 @@
 
 ## 可以提供給其他子題
 
+- 各 runtime 的安裝腳本在 `benchmark/setup/`，需要實驗環境的子題可以直接用。
+- `roadmap/`、`improvements/`：systrap 與 WSL2 衝突的案例（見 `README.md` 的「已知問題」）可以當作 gVisor 相容性限制的實例。
 - 各 runtime 的效能數字與圖表，完成後放在 `benchmark/results/`。
 - 開銷來自哪個元件的分析，`improvements/` 可以拿來當改進方向的依據。
 - 需要額外的量測可以提出，在 12/20 前都能加。

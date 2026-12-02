@@ -15,7 +15,16 @@ gVisor 官方的 [Performance Guide](https://gvisor.dev/docs/architecture_guide/
 | `runsc-kvm` | gVisor，KVM platform | 使用者空間 kernel，以硬體虛擬化攔截 system call |
 | `kata` | Kata Containers | 每個容器一台 microVM，有自己的 guest kernel |
 
-`kata` 需要巢狀虛擬化，能否在實驗環境執行仍待驗證。
+### 版本與驗證狀態（2026-12-03）
+
+| 代號 | 版本 | 在實驗環境的狀態 |
+|---|---|---|
+| `runc` | Docker Engine 29.10.1 內建 | 可執行 |
+| `runsc-systrap` | runsc release-20261130.0 | **無法啟動**，見下方「已知問題」 |
+| `runsc-kvm` | runsc release-20261130.0 | 可執行 |
+| `kata` | Kata Containers 4.4.0（QEMU、Rust runtime，guest kernel 6.18.62） | 可執行 |
+
+四個 runtime 都註冊在同一個 Docker daemon，以 `docker run --runtime=<代號>` 切換（`runsc-systrap` 在 Docker 中的名稱是 `runsc`）。
 
 ## 量測項目
 
@@ -45,6 +54,41 @@ gVisor 官方的 [Performance Guide](https://gvisor.dev/docs/architecture_guide/
 | Guest | Ubuntu 24.04（獨立的 WSL 發行版） |
 
 WSL2 本身是一台 Hyper-V VM，所以 `runsc-kvm` 與 `kata` 是在巢狀虛擬化下執行，數字會比裸機差。gVisor 官方文件也指出，在 VM 內 systrap 通常比 KVM platform 快。
+
+### 建置
+
+在 Ubuntu 24.04 上以 root 依序執行：
+
+```bash
+bash setup/01_docker_gvisor.sh   # Docker Engine、gVisor，註冊 runsc 與 runsc-kvm
+bash setup/03_kata.sh            # Kata Containers，註冊 kata
+bash setup/02_smoke_test.sh runc runsc runsc-kvm kata
+```
+
+`02_smoke_test.sh` 在每個 runtime 下各跑一個容器，印出容器看到的 kernel 版本並測試對外網路。gVisor 的容器會看到 `4.19.0-gvisor`，Kata 的容器會看到 guest kernel 的版本。
+
+## 已知問題：systrap 與 WSL2 的 seccomp 過濾器衝突
+
+`runsc`（systrap）在目前的 WSL2 環境無法啟動，Docker 回報的錯誤是 `creating process: out of memory`。這個訊息會誤導，實際原因在 runsc 的 debug log：
+
+```
+Failed to create new memory manager: failed to create a syscall thread:
+failed to install seccomp notify rules: device or resource busy
+```
+
+我們驗證到的事實：
+
+- WSL 發行版的 PID 1 帶有一個 seccomp 過濾器（`/proc/1/status` 的 `Seccomp_filters: 1`），所有行程都繼承它，連 `--security-opt seccomp=unconfined` 的容器也有。
+- 這個過濾器在 `networkingMode=mirrored` 與 WSL 自動退回的 VirtioProxy 模式下都存在。
+- systrap 啟動時要安裝自己的 seccomp user notification listener，kernel 回傳 `EBUSY`。
+- `runsc-kvm` 不使用這個機制，所以不受影響。
+
+來自其他專案的回報，我們尚未自行驗證：
+
+- Linux 規定一條 seccomp 過濾器鏈上只能有一個 listener，WSL 為了攔截 `bind()` 已經佔用了它。
+- 改用 `networkingMode=nat` 可以避開。但這台機器設定 NAT 會失敗並退回 VirtioProxy，原因未查明。
+
+解法待定。這個過濾器也會讓每個 host system call 多經過一次過濾，所以即使是能執行的 runtime，在這個模式下量到的 system call 成本也會偏高。
 
 ## 參考資料
 
