@@ -17,14 +17,14 @@ gVisor 官方的 [Performance Guide](https://gvisor.dev/docs/architecture_guide/
 
 ### 版本與驗證狀態（2026-12-03）
 
-| 代號 | 版本 | 在實驗環境的狀態 |
+| 代號 | 版本 | 在量測模式下的狀態 |
 |---|---|---|
 | `runc` | Docker Engine 29.10.1 內建 | 可執行 |
-| `runsc-systrap` | runsc release-20261130.0 | **無法啟動**，見下方「已知問題」 |
+| `runsc-systrap` | runsc release-20261130.0 | 可執行（WSL 預設的網路模式下無法啟動，見「已知問題」） |
 | `runsc-kvm` | runsc release-20261130.0 | 可執行 |
 | `kata` | Kata Containers 4.4.0（QEMU、Rust runtime，guest kernel 6.18.62） | 可執行 |
 
-四個 runtime 都註冊在同一個 Docker daemon，以 `docker run --runtime=<代號>` 切換（`runsc-systrap` 在 Docker 中的名稱是 `runsc`）。
+四個 runtime 都註冊在同一個 Docker daemon，以 `docker run --runtime=<代號>` 切換（`runsc-systrap` 在 Docker 中的名稱是 `runsc`）。在量測模式下，四個 runtime 的容器都能透過 Docker bridge 互相連線。
 
 ## 量測項目
 
@@ -47,15 +47,27 @@ gVisor 官方的 [Performance Guide](https://gvisor.dev/docs/architecture_guide/
 
 ## 實驗環境
 
-> 2026-12-03 更新：因為下方「已知問題」中的 systrap 衝突，量測環境將改成 VMware Workstation 內的 Ubuntu 24.04 VM（巢狀 KVM）。這一節目前描述的是做可行性驗證時的 WSL2 環境，VM 建好並驗證後會更新。
-
 | 項目 | 內容 |
 |---|---|
 | 硬體 | Intel Core i7-13620H（10 核 16 緒）、32 GB RAM |
-| Host | Windows 11，WSL2（kernel 6.6.87.2-microsoft-standard-WSL2） |
-| Guest | Ubuntu 24.04（獨立的 WSL 發行版） |
+| Host | Windows 11 家用版，WSL2（kernel 6.6.87.2-microsoft-standard-WSL2） |
+| Guest | Ubuntu 24.04（獨立的 WSL 發行版 `vt-gvisor`，16 vCPU、約 15 GB RAM） |
+| 量測模式 | WSL 的 `networkingMode=none` |
 
 WSL2 本身是一台 Hyper-V VM，所以 `runsc-kvm` 與 `kata` 是在巢狀虛擬化下執行，數字會比裸機差。gVisor 官方文件也指出，在 VM 內 systrap 通常比 KVM platform 快。
+
+### 量測模式
+
+量測時把 WSL 的網路模式設成 `none`，量完再改回來。原因見「已知問題」：WSL 預設的網路模式會在每個行程上加一個 seccomp 過濾器，它讓 systrap 無法啟動，也會增加所有 runtime 的 system call 成本。
+
+```powershell
+.\tools\wsl-net.ps1 none       # 量測前：關閉 WSL 網路並重啟 WSL
+.\tools\wsl-net.ps1 mirrored   # 量測後：恢復
+```
+
+這個指令會修改 `%USERPROFILE%\.wslconfig` 並執行 `wsl --shutdown`，所有 WSL 發行版都會被停止。量測模式下 WSL 沒有對外網路，所以容器映像檔要先下載或建好；容器之間的網路不受影響。
+
+我們也嘗試過改用 VMware Workstation 的 VM，但它需要先關閉 Windows hypervisor 才能使用巢狀虛擬化，而這台 Windows 11 家用版的 hypervisor 關不掉，所以放棄。
 
 ### 建置
 
@@ -71,7 +83,7 @@ bash setup/02_smoke_test.sh runc runsc runsc-kvm kata
 
 ## 已知問題：systrap 與 WSL2 的 seccomp 過濾器衝突
 
-`runsc`（systrap）在目前的 WSL2 環境無法啟動，Docker 回報的錯誤是 `creating process: out of memory`。這個訊息會誤導，實際原因在 runsc 的 debug log：
+`runsc`（systrap）在 WSL2 預設的網路模式下無法啟動，Docker 回報的錯誤是 `creating process: out of memory`。這個訊息會誤導，實際原因在 runsc 的 debug log：
 
 ```
 Failed to create new memory manager: failed to create a syscall thread:
@@ -84,13 +96,14 @@ failed to install seccomp notify rules: device or resource busy
 - 這個過濾器在 `networkingMode=mirrored` 與 WSL 自動退回的 VirtioProxy 模式下都存在。
 - systrap 啟動時要安裝自己的 seccomp user notification listener，kernel 回傳 `EBUSY`。
 - `runsc-kvm` 不使用這個機制，所以不受影響。
+- 把網路模式設成 `none` 後，PID 1 沒有過濾器（`Seccomp: 0`、`Seccomp_filters: 0`），systrap 正常啟動。所以這個過濾器是跟著 WSL 的網路功能來的。
 
 來自其他專案的回報，我們尚未自行驗證：
 
 - Linux 規定一條 seccomp 過濾器鏈上只能有一個 listener，WSL 為了攔截 `bind()` 已經佔用了它。
-- 改用 `networkingMode=nat` 可以避開。但這台機器設定 NAT 會失敗並退回 VirtioProxy，原因未查明。
+- 改用 `networkingMode=nat` 也可以避開。這台機器設定 NAT 會失敗並退回 VirtioProxy，所以無法測試。
 
-這個過濾器也會讓每個 host system call 多經過一次過濾，所以即使是能執行的 runtime，在這個模式下量到的 system call 成本也會偏高。因此我們決定改在 VMware VM 量測，四個 runtime 都在沒有這個過濾器的環境下比較。
+這個過濾器也會讓每個 host system call 多經過一次過濾，所以即使是能執行的 runtime，在預設模式下量到的 system call 成本也會偏高。因此四個 runtime 一律在 `networkingMode=none` 下量測。
 
 ## 參考資料
 

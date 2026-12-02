@@ -13,4 +13,4 @@
 | 2026-12-03 | 讀先前作業的報告以沿用量測方法，提出研究問題、比較對象、量測項目與時程。 | 確認題目範圍，同意比較對象與量測項目。 |
 | 2026-12-03 | 查文獻確認比較對象是否符合既有研究的做法，據此加入記憶體配置的量測。 | 要求 AI 再調查比較對象是否合適，而不是直接採用第一版提案。 |
 | 2026-12-03 | 提出以 repo 內的 `AGENTS.md` 與各子題的 `STATUS.md`，讓組員各自的 AI 交換資訊。 | 提出需求：預設組員都使用 AI，要有讓 AI 之間有效溝通的方式。 |
-| 2026-12-03 | 寫安裝腳本並逐一測試四個 runtime；從 runsc 的 debug log 與 `/proc/1/status` 查出 systrap 在 WSL2 無法啟動的原因是 WSL 的 seccomp 過濾器，而不是 Docker 顯示的 `out of memory`。 | 決定把量測環境改成 VMware VM，讓四個 runtime 在沒有這個過濾器的條件下比較。 |
+| 2026-12-03 | 寫安裝腳本並逐一測試四個 runtime；從 runsc 的 debug log 與 `/proc/1/status` 查出 systrap 在 WSL2 無法啟動的原因是 WSL 的 seccomp 過濾器，而不是 Docker 顯示的 `out of memory`。推測過濾器來自 WSL 的網路功能，關閉網路後驗證過濾器消失、四個 runtime 都能執行。 | 在量測環境的選項中做決定：先選 VMware VM，確認這台筆電的 Windows hypervisor 關不掉後，改選「量測時關閉 WSL 網路」。 |
