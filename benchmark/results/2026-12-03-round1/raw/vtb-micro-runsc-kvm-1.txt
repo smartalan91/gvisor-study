@@ -1,0 +1,5 @@
+{"bench":"syscall_getppid","calls":5091000,"seconds":2.000240,"ns_per_call":392.9}
+{"bench":"syscall_getppid_indirect","calls":5103000,"seconds":2.000013,"ns_per_call":391.9}
+{"bench":"mmap_map","iterations":169300,"seconds":2.000104,"ns_per_iteration":11814.0}
+{"bench":"mmap_touch","iterations":1380,"seconds":2.011764,"ns_per_iteration":1457800.0,"ns_per_page":5694.5}
+{"bench":"cpu_matmul","repetitions":60,"seconds":1.795346,"checksum":12942.179}

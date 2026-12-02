@@ -1,0 +1,13 @@
+Running 5s test @ http://172.17.0.2:80/1k.bin
+  4 threads and 64 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency     7.22ms    3.71ms  38.67ms   85.01%
+    Req/Sec     1.77k   229.46     3.14k    81.68%
+  Latency Distribution
+     50%    6.43ms
+     75%    7.78ms
+     90%   11.11ms
+     99%   23.22ms
+  35673 requests in 5.10s, 42.83MB read
+Requests/sec:   6995.18
+Transfer/sec:      8.40MB

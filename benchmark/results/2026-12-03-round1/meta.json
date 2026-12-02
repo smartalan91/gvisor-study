@@ -1,0 +1,54 @@
+{
+  "started": "2026-12-03T04:32:00",
+  "quick": false,
+  "runtimes": [
+    "runc",
+    "runsc",
+    "runsc-kvm",
+    "kata"
+  ],
+  "groups": [
+    "startup",
+    "micro",
+    "files",
+    "fio",
+    "iperf",
+    "http",
+    "memory"
+  ],
+  "container_limits": [
+    "--cpus",
+    "2",
+    "--memory",
+    "2g"
+  ],
+  "kernel": "6.6.87.2-microsoft-standard-WSL2",
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+  "cpus_visible": 16,
+  "mem_total_kb": 16183464,
+  "seccomp_filters_on_pid1": 0,
+  "docker": "29.10.1",
+  "runsc": "runsc version release-20261130.0",
+  "kata": "4.4.0",
+  "docker_runtimes_config": {
+    "runsc": {
+      "path": "/usr/bin/runsc"
+    },
+    "runsc-kvm": {
+      "path": "/usr/bin/runsc",
+      "runtimeArgs": [
+        "--platform=kvm"
+      ]
+    },
+    "kata": {
+      "runtimeType": "io.containerd.kata.v2"
+    }
+  },
+  "images": {
+    "vt-bench:latest": "sha256:45e3a30920478d0f277e02caebffb9096f7dbb9f8f7dc7aaf62051a8efeafcb9",
+    "alpine:latest": "sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf"
+  },
+  "finished": "2026-12-03T05:04:00",
+  "elapsed_seconds": 1919,
+  "failed_runs": 0
+}
