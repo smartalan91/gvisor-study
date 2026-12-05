@@ -2,6 +2,7 @@
 param(
     [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]*$')][string]$Name,
     [ValidateSet(6,12)][int]$Blocks = 6,
+    [ValidateSet('session_reuse','idle_tradeoff')][string]$Experiment = 'session_reuse',
     [string]$Distro = 'Ubuntu'
 )
 $ErrorActionPreference = 'Stop'
@@ -28,7 +29,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Experiment Docker daemon did not start.' }
     & wsl.exe -d $Distro -u root -- test ! -e $linuxOutput
     if ($LASTEXITCODE -ne 0) { throw "Linux result directory already exists: $linuxOutput" }
-    & wsl.exe -d $Distro -u root -- python3 -u "$linuxRoot/run/session_reuse.py" --out $linuxOutput --blocks $Blocks
+    & wsl.exe -d $Distro -u root -- python3 -u "$linuxRoot/run/$Experiment.py" --out $linuxOutput --blocks $Blocks
     $experimentExit = $LASTEXITCODE
     New-Item -ItemType Directory -Force -Path $resultRoot | Out-Null
     & wsl.exe -d $Distro -u root -- cp -r $linuxOutput "$linuxRoot/results/"
