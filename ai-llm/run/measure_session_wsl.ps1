@@ -24,7 +24,7 @@ try {
     & wsl.exe --shutdown
     if ($LASTEXITCODE -ne 0) { throw 'Could not shut down WSL.' }
     Start-Sleep -Seconds 9
-    & wsl.exe -d $Distro -u root -- bash "$linuxRoot/run/start_daemon.sh"
+    & wsl.exe -d $Distro -u root -- bash "$linuxRoot/run/start_session_daemon.sh"
     if ($LASTEXITCODE -ne 0) { throw 'Experiment Docker daemon did not start.' }
     & wsl.exe -d $Distro -u root -- test ! -e $linuxOutput
     if ($LASTEXITCODE -ne 0) { throw "Linux result directory already exists: $linuxOutput" }
