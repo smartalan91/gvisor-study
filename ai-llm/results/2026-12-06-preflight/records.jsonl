@@ -1,0 +1,4 @@
+{"experiment": "preflight", "kernel": "6.18.58.1-microsoft-standard-WSL2", "raw": "raw/ail-271d83cdbe-1.json", "runtime": "runc", "stderr": "", "success": true}
+{"experiment": "preflight", "raw": "raw/ail-271d83cdbe-2.json", "runtime": "runsc", "stderr": "docker: Error response from daemon: OCI runtime start failed: starting container: starting root container: starting sandbox: creating process: out of memory\n\nRun 'docker run --help' for more information\n", "success": false}
+{"experiment": "preflight", "kernel": "4.19.0-gvisor", "raw": "raw/ail-271d83cdbe-3.json", "runtime": "runsc-kvm", "stderr": "", "success": true}
+{"experiment": "preflight", "raw": "raw/ail-271d83cdbe-4.json", "runtime": "runsc-debug", "stderr": "docker: Error response from daemon: OCI runtime start failed: starting container: starting root container: starting sandbox: creating process: out of memory\n\nRun 'docker run --help' for more information\n", "success": false}

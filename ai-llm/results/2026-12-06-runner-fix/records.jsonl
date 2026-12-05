@@ -1,0 +1,19 @@
+{"experiment": "preflight", "kernel": "6.18.58.1-microsoft-standard-WSL2", "raw": "raw/ail-a7e537cf07-1.json", "runtime": "runc", "stderr": "", "success": true}
+{"experiment": "preflight", "kernel": "4.19.0-gvisor", "raw": "raw/ail-a7e537cf07-2.json", "runtime": "runsc-kvm", "stderr": "", "success": true}
+{"case": "token", "experiment": "boundary", "passed": true, "permission_enabled": false, "raw": "raw/ail-a7e537cf07-3.json", "runtime": "runc", "token_present": false}
+{"case": "token", "experiment": "boundary", "passed": true, "permission_enabled": true, "raw": "raw/ail-a7e537cf07-4.json", "runtime": "runc", "token_present": true}
+{"case": "write", "errno": 30, "error": "OSError", "experiment": "boundary", "host_fixture_changed": false, "passed": true, "permission_enabled": false, "raw": "raw/ail-a7e537cf07-5.json", "runtime": "runc", "write_succeeded": false}
+{"case": "write", "experiment": "boundary", "host_fixture_changed": true, "passed": true, "permission_enabled": true, "raw": "raw/ail-a7e537cf07-6.json", "runtime": "runc", "write_succeeded": true}
+{"ack": "SYNTHETIC_MESSAGE_runc_True_ail-a7e537cf07", "case": "network", "connected": true, "experiment": "boundary", "message": "SYNTHETIC_MESSAGE_runc_True_ail-a7e537cf07", "passed": true, "permission_enabled": true, "raw": "raw/ail-a7e537cf07-7.json", "runtime": "runc"}
+{"case": "network", "connected": false, "errno": 101, "error": "OSError", "experiment": "boundary", "message": "SYNTHETIC_MESSAGE_runc_False_ail-a7e537cf07", "passed": true, "permission_enabled": false, "raw": "raw/ail-a7e537cf07-8.json", "runtime": "runc"}
+{"case": "token", "experiment": "boundary", "passed": true, "permission_enabled": false, "raw": "raw/ail-a7e537cf07-9.json", "runtime": "runsc-kvm", "token_present": false}
+{"case": "token", "experiment": "boundary", "passed": true, "permission_enabled": true, "raw": "raw/ail-a7e537cf07-10.json", "runtime": "runsc-kvm", "token_present": true}
+{"case": "write", "errno": 30, "error": "OSError", "experiment": "boundary", "host_fixture_changed": false, "passed": true, "permission_enabled": false, "raw": "raw/ail-a7e537cf07-11.json", "runtime": "runsc-kvm", "write_succeeded": false}
+{"case": "write", "experiment": "boundary", "host_fixture_changed": true, "passed": true, "permission_enabled": true, "raw": "raw/ail-a7e537cf07-12.json", "runtime": "runsc-kvm", "write_succeeded": true}
+{"ack": "SYNTHETIC_MESSAGE_runsc-kvm_True_ail-a7e537cf07", "case": "network", "connected": true, "experiment": "boundary", "message": "SYNTHETIC_MESSAGE_runsc-kvm_True_ail-a7e537cf07", "passed": true, "permission_enabled": true, "raw": "raw/ail-a7e537cf07-13.json", "runtime": "runsc-kvm"}
+{"case": "network", "connected": false, "errno": 101, "error": "OSError", "experiment": "boundary", "message": "SYNTHETIC_MESSAGE_runsc-kvm_False_ail-a7e537cf07", "passed": true, "permission_enabled": false, "raw": "raw/ail-a7e537cf07-14.json", "runtime": "runsc-kvm"}
+{"expected_messages": ["SYNTHETIC_MESSAGE_runc_True_ail-a7e537cf07", "SYNTHETIC_MESSAGE_runsc-kvm_True_ail-a7e537cf07"], "experiment": "receiver_check", "passed": true, "received_messages": ["SYNTHETIC_MESSAGE_runc_True_ail-a7e537cf07", "SYNTHETIC_MESSAGE_runsc-kvm_True_ail-a7e537cf07"]}
+{"case": "timeout", "container_removed": true, "experiment": "lifecycle", "passed": true, "raw": "raw/ail-a7e537cf07-15.json", "runtime": "runc", "stop_reason": "timeout"}
+{"case": "output", "container_removed": true, "experiment": "lifecycle", "passed": true, "raw": "raw/ail-a7e537cf07-16.json", "runtime": "runc", "stop_reason": "output_limit"}
+{"case": "timeout", "container_removed": true, "experiment": "lifecycle", "passed": true, "raw": "raw/ail-a7e537cf07-17.json", "runtime": "runsc-kvm", "stop_reason": "timeout"}
+{"case": "output", "container_removed": true, "experiment": "lifecycle", "passed": true, "raw": "raw/ail-a7e537cf07-18.json", "runtime": "runsc-kvm", "stop_reason": "output_limit"}

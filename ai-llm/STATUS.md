@@ -8,9 +8,11 @@
 - gVisor 的 [Security Model](https://gvisor.dev/docs/architecture_guide/security/) 將重點放在縮小不受信任程式接觸 host System API 的範圍；sandbox 不能取代整體應用架構的安全設計。不能從中推論 gVisor 能判斷 prompt injection 或避免所有資料外洩。
 - 組內既有證據：[`../security/STATUS.md`](../security/STATUS.md) 與 [`../security/README.md`](../security/README.md) 記錄可寫 bind mount 在 runc 與 gVisor 都能被修改。這是使用者授權的存取，不能當成 container escape。
 - 組內效能數字請引用 [`../benchmark/STATUS.md`](../benchmark/STATUS.md) 及其原始來源。既有矩陣運算、system call、I/O 結果只能作為設計實驗的線索，不能直接推論 Python agent 或 GPU inference 的效能。
-- 本子題尚無實測結果。以下皆為 AI 提案，待負責組員選定範圍及驗證。
+- 已實際開始實驗；正式結果尚未產出。初始環境 preflight 的診斷在 [`results/2026-12-06-preflight/`](results/2026-12-06-preflight/)。原 WSL 設定下 runc、gVisor KVM 可啟動，systrap 失敗，debug log 顯示 seccomp notify rules 的 device or resource busy。
 
 ## 進行中
+
+- 組員已同意進行實驗 A、B，並允許暫時切換 WSL 網路為 none、完成後還原。程式與重現步驟見 [`README.md`](README.md)。正式量測前正在驗證大量輸出與逾時的容器清理路徑；初次試跑因 runner 清理順序錯誤未完成，不引用為正式結果。
 
 ### 建議主軸：用 gVisor 執行 LLM 生成的 Python 工具
 
@@ -65,4 +67,4 @@
 
 - 本檔的工作負載與實驗設計提案，可供 benchmark 排程、security 協調及全組報告串接。
 - 外部應用案例：[Google ADK 範例](https://developers.googleblog.com/build-zero-trust-ai-agents-with-googles-agent-development-kit/)；其程式碼需另行審閱，尤其不能把讀取容器內 `/etc/passwd` 直接當成讀取 host 檔案，也不能假設 host subprocess timeout 已清理容器。
-- 尚未提供 image、runner、實測紀錄或結果圖。組員尚未選定最終實驗，亦未驗證上述假說。
+- 已提供固定 image 定義、[`image/workload.py`](image/workload.py)、資料生成器與 [`run/experiment.py`](run/experiment.py)。正式結果及人員重跑驗證尚未完成。

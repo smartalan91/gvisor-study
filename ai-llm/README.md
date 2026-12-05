@@ -1,0 +1,66 @@
+# gVisor 執行 AI agent 的 Python 工具
+
+本子題研究固定 Python 工具在 runc 與 gVisor 下的正確性、效能與權限邊界。情境是 agent 為使用者分析 CSV：LLM 產生程式，runner 執行程式，再把 stdout、stderr 與結果送回 agent。正式量測使用保存的固定程式與合成資料，不呼叫模型 API。
+
+LLM 與模型 API key 留在 sandbox 外，只傳入任務所需的程式和資料。gVisor 的角色是增加執行隔離；掛載、網路、資源額度與應用層授權仍需另外配置。[Google ADK 應用案例](https://developers.googleblog.com/build-zero-trust-ai-agents-with-googles-agent-development-kit/)、[gVisor Security Model](https://gvisor.dev/docs/architecture_guide/security/)。
+
+## 實驗 A：代表性工作負載
+
+| 任務 | 固定內容 | 正確性檢查 |
+|---|---|---|
+| startup | Python 啟動並輸出 JSON；含 runner 固定的標準函式庫 import | exit code、JSON 格式 |
+| import | import numpy 2.2.6、pandas 2.2.3 | exit code、版本紀錄 |
+| csv | import 後，讀取 100,000 筆合成銷售資料並依 region 聚合營收 | 與 Python 整數運算產生的固定答案完全相同 |
+| matrix | import 後，768×768 float64 矩陣乘法 30 次，BLAS 1 thread | 最終各元素為 1536，絕對誤差 ≤ 1e-9 |
+| full | 同一 Python 程序依序 import、CSV 分析與矩陣運算 | 同上 |
+
+各 runtime 使用相同 image ID，每個容器限制 2 CPU、2 GiB 與 64 PID，以 UID/GID 65534 執行、移除 capabilities、設定 no-new-privileges、唯讀 rootfs 與限量 tmpfs。每種工作負載先各試跑一次，再交替 runtime 的順序，各量 20 次。image 預先建好，容器量測時不連外。
+
+記錄兩種時間：host 端從啟動 Docker CLI 到 `docker run --rm` 結束的總時間，以及 Python 內的 import、CSV、matrix 階段時間。新容器不等於冷磁碟 cache；不清 host page cache，也不把不同任務的中位數相減。CSV 階段包含讀檔及聚合；matrix 階段不含輸入配置與驗證。
+
+## 實驗 B：工具權限與 runner 清理
+
+固定 probe 程式，逐次只改一項權限，比較是否可讀到明確傳入的假 token、修改專用 fixture、連到 Docker internal network 上的接收器。唯讀與可寫掛載使用同一 UID、同一個 mode 666 的測試檔案；接收器沒有公開 host port，網路開放組先跑作為正向控制。
+
+這是 Python 工具的整合驗證。掛載的既有隔離結果引用 [security/README.md](../security/README.md)，不算新的 container escape 發現。假 token 是 `SYNTHETIC_TOKEN_NOT_A_SECRET`，不讀取主機真實憑證。正常的工具輸出仍需要應用層判斷，不能把 sandbox 當成 prompt injection 偵測器。
+
+runner 另外實測兩項錯誤路徑：超時的工具與大量輸出的工具。stdout/stderr 合計上限預設 64 KiB，測試時使用 8 KiB；超時或超量時先停止附接的 Docker client、關閉 pipe，再明確移除具唯一名稱的容器，最後檢查沒有殘留。此順序是試跑時發現大量輸出會阻塞清理後修正的。
+
+## 執行環境與重現
+
+這台電腦使用 Ubuntu 24.04.3 on WSL2，與 benchmark 組員的 `vt-gvisor` 環境不同。`setup_env.sh` 在指定的 Linux 環境安裝 Ubuntu 套件 Docker Engine，並下載及檢查 runsc release-20261130.0 的 SHA-512。檔案放在 `/var/lib/gvisor-ai-llm`。原有 Windows Docker Desktop 設定不變更。
+
+專用 Docker daemon 使用 `/var/run/ai-llm-docker.sock`、獨立 data-root 與 `ai-llm0` bridge，不修改 `/etc/docker/daemon.json`。不要對既有其他環境直接執行安裝腳本；先檢查套件與網段是否衝突。scripts 預設測試環境 Ubuntu 與 repo 的 Windows 所在路徑。
+
+```powershell
+# 初次環境建置；需要允許 WSL 與 Linux 管理操作。
+wsl -d Ubuntu -u root -- bash /mnt/c/Users/annys/Project/gvisor-study/ai-llm/run/setup_env.sh
+wsl -d Ubuntu -u root -- bash /mnt/c/Users/annys/Project/gvisor-study/ai-llm/run/start_daemon.sh
+wsl -d Ubuntu -u root -- bash /mnt/c/Users/annys/Project/gvisor-study/ai-llm/run/build_image.sh
+
+# 不改 WSL 設定的檢查；使用新名稱避免覆寫舊資料。
+.\ai-llm\run\measure.ps1 -Name preflight-new -Only preflight -Runtimes runc,runsc,runsc-kvm
+
+# 在已可執行的 runtime 上重跑，預設每項 20 次。
+.\ai-llm\run\measure.ps1 -Name round-new -Runtimes runc,runsc-kvm
+
+# 需要重啟所有 WSL、暫時關閉 WSL 對外網路，應先確認可中斷 WSL 工作。
+# 目前腳本只支援原本不存在 .wslconfig 的情況，會在 finally 還原。
+.\ai-llm\run\measure_wsl_none.ps1 -Name systrap-round-new
+
+# 產生圖表與報告，需要安裝 matplotlib。
+python ai-llm/run/report.py ai-llm/results/<round-name>
+```
+
+量測與 fixtures 在 Linux ext4 的 `/var/lib/gvisor-ai-llm/results/`，結束後（包括失敗）複製至本子題的 `results/`。每次保存逐筆 JSONL、raw stdout/stderr、實際命令、版本、image ID 與程式 SHA-256。正式比較必須在同一次量測環境完成，不能混用切換 WSL 設定前後的數字。
+
+WSL 原有 seccomp filter 會讓這次 systrap preflight 回報 `out of memory`；runsc debug log 顯示 `failed to install seccomp notify rules: device or resource busy`。診斷在 [preflight](results/2026-12-06-preflight/)。KVM platform 可啟動，但屬於巢狀虛擬化，不能當裸機效能。
+
+## 與全組的銜接
+
+- roadmap：引用既有 Sentry、platform 架構，這裡用實際 Python 任務說明其應用。
+- benchmark：提供 [workload.py](image/workload.py)、固定套件與資料生成器，供對方自行整合；本子題沒有修改他們的量測工具，也不混合不同機器的數字。
+- security：引用掛載與 Sentry 的既有證據，本子題增加工具 runner 的整合驗證。
+- improvements：可用逐階段時間選擇後續改善項目；本實驗沒有測 io_uring、GPU、checkpoint/restore 或模型推論。
+
+最新結果與未完成事項見 [STATUS.md](STATUS.md)，AI 分工與待人工驗證的項目見 [AI_USAGE.md](AI_USAGE.md)。
