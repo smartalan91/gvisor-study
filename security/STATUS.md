@@ -1,6 +1,6 @@
 # gVisor 攻防 狀態
 
-最後更新：2026-12-05
+最後更新：2026-12-06
 
 ## 可以引用的結論
 
@@ -21,6 +21,7 @@
 ## 進行中
 
 - 12/8 報告的投影片與講稿：草稿在 [`presentation/2026-12-08.md`](presentation/2026-12-08.md)，待負責組員審閱、試講。
+- 12/24 demo 規劃：讓 AI 扮演容器裡的攻擊者，寫一段只做資訊收集的程式（查版本、讀日誌、看網路設備），分別在 runc 與 runsc 執行並比較結果。`ai-llm/` 如果有合適的 agent 工作負載，可以一起用。
 - 確認 io_uring 的拒絕位置：runc 改用 `--security-opt seccomp=unconfined`、runsc 加上 `--iouring` 各跑一次，並測 `io_uring_register()`，預期可以接上小組 proposal 的 registered-file I/O（預計 12/20 前）。
 - 把 runsc 升到 release-20261130.0（和 benchmark 相同），重跑 kernel 版本與 CAP_SYSLOG 兩個實驗（預計 12/20 前）。
 
