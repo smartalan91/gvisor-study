@@ -29,6 +29,7 @@
 ## 進行中
 
 - 本輪實驗 A（效能與正確性）、B（工具權限）均已完成，執行步驟與限制在 [`README.md`](README.md)。
+- 2026-12-06：組員要求透過新分支 `ai-llm/experiments-round1` 推送並合併至 main；本輪整合包含實驗程式、正式結果、圖表與 AI 使用紀錄。
 - 待負責組員審閱程式與解讀、親自重跑核心實驗，再將本輪結果放入 12/8 約 2 分鐘報告與 12/24 demo。
 - 選做但未執行：離線 pip 安裝、同一 session 重用 sandbox、checkpoint/restore、GPU / 模型推論。預先安裝套件或重用環境能改善多少時間仍未驗證，不能當成結論。
 - 初次 smoke run 因 runner 大量輸出時的清理順序錯誤而中止；保留 [`NOTES.md`](results/2026-12-06-kvm-smoke/NOTES.md)。修正後的實測檢查在 [`results/2026-12-06-runner-fix/`](results/2026-12-06-runner-fix/)，不把試跑當正式效能資料。
@@ -40,7 +41,7 @@
 - `benchmark/`：本子題已自行完成首輪，無需替我們補做才能報告。可考慮在你們的環境重跑提供的 workload 作跨環境驗證；請協調引用方式，不混用兩台機器的數字。本子題未修改你們的量測程式。
 - `security/`：請協調報告，掛載隔離引用你們的既有結果；ai-llm 聚焦 Python 工具與權限設定，不重做 CVE、CAP_SYSLOG 或 host system call 統計。
 - `roadmap/`：請協調 agent session / checkpoint 的介紹範圍；由你們講上游進展，這裡講實測應用與邊界。
-- `improvements/`：本次 checkout 尚無資料夾與 STATUS。可用 import 與 CSV 階段成本作為下一步分析依據，但本輪未定位到特定 gVisor 元件的因果關係，也沒有測 io_uring。
+- `improvements/`：已讀取最新 main 的 [`STATUS.md`](../improvements/STATUS.md)。回覆你們的需求：本輪測 CPU Python 工具，未量 GPU、nvproxy 或高密度 sandbox 的記憶體，無法提供這些面向的結論。可提供 import 與 CSV 階段成本作為後續分析依據；尚未定位到特定 gVisor 元件的因果關係，也沒有測 io_uring。
 
 ## 可以提供給其他子題
 

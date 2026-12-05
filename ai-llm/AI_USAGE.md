@@ -1,6 +1,6 @@
 # AI 工具使用說明（ai-llm 子題）
 
-## 2026-12-06：規劃
+## 規劃
 
 - 使用者指定負責 `ai-llm/`，請 Codex 檢視 repo，提出介紹內容、實驗方向及與其他子題的銜接方式。
 - Codex 執行 `git pull`（已是最新），閱讀根目錄說明及 benchmark、roadmap、security 的 STATUS、相關說明與報告草稿。
@@ -9,7 +9,7 @@
 - AI 區分了組內既有結果、外部文件與未驗證假說；未執行容器實驗、未產生效能數字，未修改其他子題或根目錄文件。
 - 組員已決定：負責 ai-llm 子題並要求評估方向。主軸、實驗範圍、環境、其他組員分工仍待組員確認；尚未有組員審閱、重跑或驗證本次提案的紀錄。
 
-## 2026-12-06：實作與量測
+## 實作與量測
 
 - 組員同意依提案實際執行實驗，並明確允許暫時切換 WSL 網路為 none、重啟 WSL，在完成後還原，以進行 systrap 與 KVM 比較。
 - Codex 檢查本機，發現沒有 benchmark 組員的 vt-gvisor 環境；在既有 Ubuntu WSL 安裝 Docker Engine，於 /var/lib/gvisor-ai-llm 安裝經 SHA-512 驗證的 runsc release-20261130.0，建立專用 Docker daemon。未修改其他子題或根目錄文件。
@@ -22,3 +22,8 @@
 - Codex 以另寫的核對工具從 342 份 raw 證據重建檢查，核對已知答案、runtime 順序、39 列統計與 16 個來源 hash，產生 verification.json；正式量測對應 commit 5b26be5，開始時工作樹乾淨。
 - Codex 用 matplotlib 產生 PNG / SVG 並目視檢查兩張圖，整理結果、限制與各子題銜接方式。完整任務中位數為 runc 3.093 s、systrap 3.643 s、KVM 3.809 s；不以這台 WSL2 筆電推論所有 agent 或 GPU inference 的效能。
 - 完成後確認暫時建立的 .wslconfig 已移除、Seccomp_filters 回到原先的 1，Ubuntu 對 gvisor.dev 的連線回傳 HTTP 200。紀錄在正式結果的 restoration.json。
+
+## 分支整合
+
+- 2026-12-06：組員要求建立新分支、push 並合併。Codex 建立 `ai-llm/experiments-round1`，保留組員對本檔兩個標題的調整，將 ai-llm 的實驗程式、結果與文件整合到最新 main；不改寫既有 commit。
+- 本次整合以結果核對工具確認 raw 證據、答案、統計與來源 hash；未重跑容器實驗，亦不代表組員已獨立驗證實驗。
