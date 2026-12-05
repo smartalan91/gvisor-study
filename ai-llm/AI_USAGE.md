@@ -18,3 +18,7 @@
 - 初次完整試跑的正常任務、權限對照與網路接收器檢查通過，但大量輸出測試使 runner 的容器清理等待逾時。Codex 修正自己撰寫的 runner：先停止 Docker client 並關閉 pipe，再移除容器；清理錯誤也保存 raw 診斷，接著重跑實際錯誤路徑確認。
 - 實驗程式由 AI 撰寫，並非受測模型在每次正式量測即時生成。實驗不量 LLM 品質、prompt injection 成功率或真實 container escape。
 - 組員已授權實作及 WSL 暫時調整；程式碼人工審閱、親自重跑與報告解讀仍待組員完成。AI 的執行檢查不等於組員已獨立驗證。
+- 正式量測在同一次 WSL networkingMode=none 環境完成，runc、systrap、KVM 各 5 項任務、每項 20 次，共 300 筆，另有 15 筆不計入的試跑。全部通過正確性檢查，18 項權限、6 項生命週期、1 項接收器檢查亦通過。
+- Codex 以另寫的核對工具從 342 份 raw 證據重建檢查，核對已知答案、runtime 順序、39 列統計與 16 個來源 hash，產生 verification.json；正式量測對應 commit 5b26be5，開始時工作樹乾淨。
+- Codex 用 matplotlib 產生 PNG / SVG 並目視檢查兩張圖，整理結果、限制與各子題銜接方式。完整任務中位數為 runc 3.093 s、systrap 3.643 s、KVM 3.809 s；不以這台 WSL2 筆電推論所有 agent 或 GPU inference 的效能。
+- 完成後確認暫時建立的 .wslconfig 已移除、Seccomp_filters 回到原先的 1，Ubuntu 對 gvisor.dev 的連線回傳 HTTP 200。紀錄在正式結果的 restoration.json。

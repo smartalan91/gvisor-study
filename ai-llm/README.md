@@ -2,6 +2,8 @@
 
 本子題研究固定 Python 工具在 runc 與 gVisor 下的正確性、效能與權限邊界。情境是 agent 為使用者分析 CSV：LLM 產生程式，runner 執行程式，再把 stdout、stderr 與結果送回 agent。正式量測使用保存的固定程式與合成資料，不呼叫模型 API。
 
+第一輪已完成：[結果報告與圖表](results/2026-12-06-round1/summary.md)。300/300 筆正式任務通過正確性檢查，完整任務中位數為 runc 3.093 s、systrap 3.643 s、KVM 3.809 s；本機條件與限制見報告，不推廣為所有 agent 的效能。
+
 LLM 與模型 API key 留在 sandbox 外，只傳入任務所需的程式和資料。gVisor 的角色是增加執行隔離；掛載、網路、資源額度與應用層授權仍需另外配置。[Google ADK 應用案例](https://developers.googleblog.com/build-zero-trust-ai-agents-with-googles-agent-development-kit/)、[gVisor Security Model](https://gvisor.dev/docs/architecture_guide/security/)。
 
 ## 實驗 A：代表性工作負載
@@ -17,6 +19,8 @@ LLM 與模型 API key 留在 sandbox 外，只傳入任務所需的程式和資�
 各 runtime 使用相同 image ID，每個容器限制 2 CPU、2 GiB 與 64 PID，以 UID/GID 65534 執行、移除 capabilities、設定 no-new-privileges、唯讀 rootfs 與限量 tmpfs。每種工作負載先各試跑一次，再交替 runtime 的順序，各量 20 次。image 預先建好，容器量測時不連外。
 
 記錄兩種時間：host 端從啟動 Docker CLI 到 `docker run --rm` 結束的總時間，以及 Python 內的 import、CSV、matrix 階段時間。新容器不等於冷磁碟 cache；不清 host page cache，也不把不同任務的中位數相減。CSV 階段包含讀檔及聚合；matrix 階段不含輸入配置與驗證。
+
+matrix 計時包含 NumPy 輸出陣列的配置，不能當作只測算術指令的 benchmark。獨立量測的完整任務與矩陣任務有時間變異，中位數大小不構成可相減的階段成本。
 
 ## 實驗 B：工具權限與 runner 清理
 
@@ -50,6 +54,9 @@ wsl -d Ubuntu -u root -- bash /mnt/c/Users/annys/Project/gvisor-study/ai-llm/run
 
 # 產生圖表與報告，需要安裝 matplotlib。
 python ai-llm/run/report.py ai-llm/results/<round-name>
+
+# 核對筆數、raw 證據、已知答案、統計及量測來源 hash。
+python ai-llm/run/verify_results.py ai-llm/results/<round-name>
 ```
 
 量測與 fixtures 在 Linux ext4 的 `/var/lib/gvisor-ai-llm/results/`，結束後（包括失敗）複製至本子題的 `results/`。每次保存逐筆 JSONL、raw stdout/stderr、實際命令、版本、image ID 與程式 SHA-256。正式比較必須在同一次量測環境完成，不能混用切換 WSL 設定前後的數字。
