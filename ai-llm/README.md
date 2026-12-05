@@ -71,3 +71,27 @@ WSL 原有 seccomp filter 會讓這次 systrap preflight 回報 `out of memory`�
 - improvements：可用逐階段時間選擇後續改善項目；本實驗沒有測 io_uring、GPU、checkpoint/restore 或模型推論。
 
 最新結果與未完成事項見 [STATUS.md](STATUS.md)，AI 分工與待人工驗證的項目見 [AI_USAGE.md](AI_USAGE.md)。
+
+## 實驗 C：同一 session 的多次工具呼叫
+
+首輪以單次工具呼叫為主。第二輪比較同一個 session 連續處理 10 次 CSV 摘要時，重用容器與 Python 程序各有多少影響。沿用首輪的 image、資料、套件、資源限制及無網路設定，主要比較 runc 和 gVisor systrap。
+
+第二輪已完成，可直接使用 [結果報告](results/2026-12-06-session-reuse/summary.md)與[累積耗時圖](results/2026-12-06-session-reuse/cumulative.png)。
+
+| 組別 | 容器 | Python 程序 |
+|---|---|---|
+| A | 每次新建 | 每次新建 |
+| B | 同一 session 重用 | 每次新建 |
+| C | 同一 session 重用 | 同一程序保留已載入的套件 |
+
+三組使用相同的 stdin/stdout 請求格式。每次都重新讀取 100,000 筆 CSV 資料，計算並核對營收。A 與 B 走相同的子程序執行路徑，可用於觀察少建立容器的效果。B 與 C 的比較包含啟動子程序、程序間通訊和保留已載入的套件等差異。另記錄第一次與後續 import 時間，方便看出套件初始化是否重複發生。
+
+正式量測以 session 為比較單位，每輪包含兩種 runtime × 三種做法，輪換各組順序。主要指標為 10 次完整工具呼叫的總時間，從首個容器啟動前到最後一個 Docker client 結束。另記錄收到第 1、2、5、10 個答案時的累積時間。
+
+```powershell
+# 首輪 image 已建好時，使用新的結果名稱重跑。這會暫時切換 WSL 網路並重啟 WSL。
+.\ai-llm\run\measure_session_wsl.ps1 -Name session-reuse-new -Blocks 6
+python ai-llm/run/report_sessions.py ai-llm/results/session-reuse-new
+```
+
+實驗限定同一 session、固定工具與固定資料。長駐程序會保留狀態，跨使用者隔離、閒置記憶體成本與 checkpoint/restore 需要各自量測。

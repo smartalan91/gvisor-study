@@ -26,12 +26,20 @@
 
 應用背景可引用 [Google ADK 官方範例](https://developers.googleblog.com/build-zero-trust-ai-agents-with-googles-agent-development-kit/) 與 [gVisor Security Model](https://gvisor.dev/docs/architecture_guide/security/)。檔案掛載的組內既有結果仍引用 [`../security/README.md`](../security/README.md)，本次是 Python runner 整合驗證。
 
+第二輪完成同一 session 重用實驗。每個 runtime／設定各量 6 個 session，每個 session 做 10 次相同 CSV 摘要，共 360 次呼叫，營收與筆數均符合預期。10 次總時間中位數依序為「每次新建容器與 Python／重用容器、每次新開 Python／同時重用容器與 Python」：
+
+- runc：16.17／8.45／1.72 s。重用兩者相對於每次重建，配對省時比例中位數為 89.3%。
+- gVisor systrap：20.48／11.48／2.24 s。重用兩者相對於每次重建，配對省時比例中位數為 89.4%。
+- systrap 第 2–10 次 call 中，重用容器但每次新開 Python 的 import 階段約 702 ms，長駐 Python 約 0.006 ms。A→B 與 B→C 的同輪總耗時差中位數分別為 9.11 s、9.06 s；B→C 同時改變程序啟動、通訊與已載入模組的重用，無法將整段差距歸因於 import。
+
+來源：[第二輪報告](results/2026-12-06-session-reuse/summary.md)、[逐筆呼叫資料](results/2026-12-06-session-reuse/sessions.jsonl)與[累積時間圖](results/2026-12-06-session-reuse/cumulative.png)。本輪只測同一 session 的工具環境重用，未測跨使用者隔離、閒置記憶體、LLM 輸出或 checkpoint/restore。
+
 ## 進行中
 
 - 本輪實驗 A（效能與正確性）、B（工具權限）均已完成，執行步驟與限制在 [`README.md`](README.md)。
 - 2026-12-06：組員要求透過新分支 `ai-llm/experiments-round1` 推送並合併至 main；本輪整合包含實驗程式、正式結果、圖表與 AI 使用紀錄。
 - 待負責組員審閱程式與解讀、親自重跑核心實驗，再將本輪結果放入 12/8 約 2 分鐘報告與 12/24 demo。
-- 選做但未執行：離線 pip 安裝、同一 session 重用 sandbox、checkpoint/restore、GPU / 模型推論。預先安裝套件或重用環境能改善多少時間仍未驗證，不能當成結論。
+- 選做但未執行：離線 pip 安裝、checkpoint/restore、GPU / 模型推論。
 - 初次 smoke run 因 runner 大量輸出時的清理順序錯誤而中止；保留 [`NOTES.md`](results/2026-12-06-kvm-smoke/NOTES.md)。修正後的實測檢查在 [`results/2026-12-06-runner-fix/`](results/2026-12-06-runner-fix/)，不把試跑當正式效能資料。
 
 ## 需要其他子題提供
