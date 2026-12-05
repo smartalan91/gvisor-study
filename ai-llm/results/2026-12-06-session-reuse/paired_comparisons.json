@@ -1,0 +1,34 @@
+{
+  "runc/new-container/reuse-container": {
+    "seconds_saved": 8.012396848000003,
+    "seconds_range": [
+      6.5557704620000266,
+      8.468481430999987
+    ],
+    "fraction_saved": 0.48135790530000694
+  },
+  "runc/reuse-container/reuse-python": {
+    "seconds_saved": 6.7422490495000105,
+    "seconds_range": [
+      5.84041028499999,
+      7.322739431999995
+    ],
+    "fraction_saved": 0.7974356373790192
+  },
+  "runsc/new-container/reuse-container": {
+    "seconds_saved": 9.11028422150001,
+    "seconds_range": [
+      8.657549181000036,
+      10.923798495000028
+    ],
+    "fraction_saved": 0.44743958300299963
+  },
+  "runsc/reuse-container/reuse-python": {
+    "seconds_saved": 9.055518673500018,
+    "seconds_range": [
+      8.90677406399999,
+      9.633261675
+    ],
+    "fraction_saved": 0.801905257897228
+  }
+}

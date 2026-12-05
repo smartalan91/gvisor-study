@@ -26,12 +26,26 @@
 
 應用背景可引用 [Google ADK 官方範例](https://developers.googleblog.com/build-zero-trust-ai-agents-with-googles-agent-development-kit/) 與 [gVisor Security Model](https://gvisor.dev/docs/architecture_guide/security/)。檔案掛載的組內既有結果仍引用 [`../security/README.md`](../security/README.md)，本次是 Python runner 整合驗證。
 
+第二輪完成同一 session 重用實驗。每個 runtime／設定各量 6 個 session，每個 session 做 10 次相同 CSV 摘要，共 360 次呼叫，營收與筆數均符合預期。10 次總時間中位數依序為「每次新建容器與 Python／重用容器、每次新開 Python／同時重用容器與 Python」：
+
+- runc：16.17／8.45／1.72 s。重用兩者相對於每次重建，配對省時比例中位數為 89.3%。
+- gVisor systrap：20.48／11.48／2.24 s。重用兩者相對於每次重建，配對省時比例中位數為 89.4%。
+- systrap 第 2–10 次 call 中，重用容器但每次新開 Python 的 import 階段約 702 ms，長駐 Python 約 0.006 ms。A→B 與 B→C 的同輪總耗時差中位數分別為 9.11 s、9.06 s；B→C 同時改變程序啟動、通訊與已載入模組的重用，無法將整段差距歸因於 import。
+
+來源：[第二輪報告](results/2026-12-06-session-reuse/summary.md)、[逐筆呼叫資料](results/2026-12-06-session-reuse/sessions.jsonl)與[累積時間圖](results/2026-12-06-session-reuse/cumulative.png)。本輪只測同一 session 的工具環境重用，未測跨使用者隔離、閒置記憶體、LLM 輸出或 checkpoint/restore。
+
+第三輪完成 5 秒空檔的記憶體與回覆時間比較。以「關閉容器／只保留容器／保留容器與 Python」排序，systrap 的第 4 秒容器程序 PSS 中位數為 **0／89.0／189.2 MiB**，下一次回覆為 **2867.6／1608.7／70.4 ms**。runc 的對應數值為 **0／26.9／83.1 MiB** 與 **2029.5／1103.1／46.6 ms**。systrap 從只保留容器到連 Python 一起保留，同輪差值中位數為 **多 100.2 MiB、少等 1534.0 ms**，六輪均觀察到此方向。36 組共 72 次工具答案與 72 筆空檔取樣均通過核對。
+
+PSS 量的是 WSL2 Ubuntu 端單一容器的 shim 與後代程序；0 代表該樹已移除。沒有計入主機共用程序、快取與核心記憶體。這是在同一 session、固定任務和 5 秒間隔下的結果。見[第三輪報告](results/2026-12-06-idle-tradeoff/summary.md)與[取捨圖](results/2026-12-06-idle-tradeoff/idle_tradeoff.png)。
+
+第四輪把重用比較擴到 1、4、8 個獨立 systrap session。空檔 5 秒後同批送出工具請求，每條件 6 批，正式 36 批，兩波共 312 次回答均正確。8 個 session 時，只保留容器的第 3 秒合計 PSS 為 **320.0 MiB**，第二波整批完成中位數 **2856.3 ms**。同時保留容器與 Python 時，對應為 **790.8 MiB／190.8 ms**。逐輪配對差中位數是多 **470.6 MiB**、整批少等 **2669.8 ms**。1 個長駐 Python session 的 188.1 MiB 直接乘 8 會得到約 1505 MiB，本機 8 個 session 同時保留時實測為 790.8 MiB。量測範圍為單台 WSL2、短空檔與一波固定 CSV 請求，尚未找出負載飽和點。見[第四輪報告](results/2026-12-06-concurrent-verified/summary.md)與[併發比較圖](results/2026-12-06-concurrent-verified/concurrent_sessions.png)。
+
 ## 進行中
 
 - 本輪實驗 A（效能與正確性）、B（工具權限）均已完成，執行步驟與限制在 [`README.md`](README.md)。
 - 2026-12-06：組員要求透過新分支 `ai-llm/experiments-round1` 推送並合併至 main；本輪整合包含實驗程式、正式結果、圖表與 AI 使用紀錄。
 - 待負責組員審閱程式與解讀、親自重跑核心實驗，再將本輪結果放入 12/8 約 2 分鐘報告與 12/24 demo。
-- 選做但未執行：離線 pip 安裝、同一 session 重用 sandbox、checkpoint/restore、GPU / 模型推論。預先安裝套件或重用環境能改善多少時間仍未驗證，不能當成結論。
+- 選做但未執行：離線 pip 安裝、checkpoint/restore、GPU / 模型推論。
 - 初次 smoke run 因 runner 大量輸出時的清理順序錯誤而中止；保留 [`NOTES.md`](results/2026-12-06-kvm-smoke/NOTES.md)。修正後的實測檢查在 [`results/2026-12-06-runner-fix/`](results/2026-12-06-runner-fix/)，不把試跑當正式效能資料。
 
 ## 需要其他子題提供
@@ -41,7 +55,7 @@
 - `benchmark/`：本子題已自行完成首輪，無需替我們補做才能報告。可考慮在你們的環境重跑提供的 workload 作跨環境驗證；請協調引用方式，不混用兩台機器的數字。本子題未修改你們的量測程式。
 - `security/`：請協調報告，掛載隔離引用你們的既有結果；ai-llm 聚焦 Python 工具與權限設定，不重做 CVE、CAP_SYSLOG 或 host system call 統計。
 - `roadmap/`：請協調 agent session / checkpoint 的介紹範圍；由你們講上游進展，這裡講實測應用與邊界。
-- `improvements/`：已讀取最新 main 的 [`STATUS.md`](../improvements/STATUS.md)。回覆你們的需求：本輪測 CPU Python 工具，未量 GPU、nvproxy 或高密度 sandbox 的記憶體，無法提供這些面向的結論。可提供 import 與 CSV 階段成本作為後續分析依據；尚未定位到特定 gVisor 元件的因果關係，也沒有測 io_uring。
+- `improvements/`：回覆 [`STATUS.md`](../improvements/STATUS.md) 的需求，可提供第四輪 1–8 個 systrap session 所占 PSS 和回覆時間，作為小規模併發的應用證據。尚未測高密度飽和點、GPU、nvproxy 或 io_uring。
 
 ## 可以提供給其他子題
 
@@ -49,4 +63,5 @@
 - 投影片可用的 PNG / SVG：[`完整任務圖`](results/2026-12-06-round1/figures/wall_time.png)、[`階段時間圖`](results/2026-12-06-round1/figures/phases.png)，SVG 在同目錄。圖已目視檢查。
 - 可重跑的 image 定義、[`workload.py`](image/workload.py)、固定資料生成器、[`experiment.py`](run/experiment.py)、量測與報告工具，步驟見 [`README.md`](README.md)。
 - 逐筆 raw 證據、版本、image ID、來源 hash、驗證與還原紀錄皆在正式結果資料夾。
+- roadmap / improvements 可引用第三輪的短空檔記憶體與回覆時間取捨。資料來自一個已跑過 Python 分析工具的 session，不能直接推算多個 session 的部署密度。
 - 建議敘事：roadmap 的隔離原理 → benchmark 的底層成本 → ai-llm 的完整工具任務 → security 的邊界 → improvements 的改進依據。實際順序待全組協調。

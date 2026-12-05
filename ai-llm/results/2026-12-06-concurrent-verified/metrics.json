@@ -1,0 +1,177 @@
+{
+  "measurements": {
+    "1": {
+      "reuse-container": {
+        "aggregate_pss_mib": {
+          "median": 88.94140625,
+          "min": 88.5390625,
+          "max": 89.041015625
+        },
+        "typical_reply_ms": {
+          "median": 1728.5988670000165,
+          "min": 1579.7595480000268,
+          "max": 2042.701827000002
+        },
+        "last_reply_ms": {
+          "median": 1728.5988670000165,
+          "min": 1579.7595480000268,
+          "max": 2042.701827000002
+        },
+        "maximum_dispatch_skew_ms": 0.0,
+        "correct_second_replies": 6
+      },
+      "reuse-python": {
+        "aggregate_pss_mib": {
+          "median": 188.08984375,
+          "min": 186.0751953125,
+          "max": 189.7958984375
+        },
+        "typical_reply_ms": {
+          "median": 73.23516499999982,
+          "min": 65.73866499999781,
+          "max": 133.1037129999686
+        },
+        "last_reply_ms": {
+          "median": 73.23516499999982,
+          "min": 65.73866499999781,
+          "max": 133.1037129999686
+        },
+        "maximum_dispatch_skew_ms": 0.0,
+        "correct_second_replies": 6
+      }
+    },
+    "4": {
+      "reuse-container": {
+        "aggregate_pss_mib": {
+          "median": 188.54931640625,
+          "min": 188.2744140625,
+          "max": 188.947265625
+        },
+        "typical_reply_ms": {
+          "median": 2040.4032307500052,
+          "min": 1938.780853499992,
+          "max": 2133.927929999999
+        },
+        "last_reply_ms": {
+          "median": 2054.372504999996,
+          "min": 1968.891632000009,
+          "max": 2142.1428339999975
+        },
+        "maximum_dispatch_skew_ms": 1.6333199999962744,
+        "correct_second_replies": 24
+      },
+      "reuse-python": {
+        "aggregate_pss_mib": {
+          "median": 449.3564453125,
+          "min": 446.892578125,
+          "max": 451.9248046875
+        },
+        "typical_reply_ms": {
+          "median": 106.17419299999398,
+          "min": 94.531695000029,
+          "max": 126.99908100000101
+        },
+        "last_reply_ms": {
+          "median": 108.80733899998063,
+          "min": 102.52452899999298,
+          "max": 132.18339200000173
+        },
+        "maximum_dispatch_skew_ms": 1.8801440000117964,
+        "correct_second_replies": 24
+      }
+    },
+    "8": {
+      "reuse-container": {
+        "aggregate_pss_mib": {
+          "median": 320.00390625,
+          "min": 319.7998046875,
+          "max": 321.0107421875
+        },
+        "typical_reply_ms": {
+          "median": 2789.128847999997,
+          "min": 2717.3682649999764,
+          "max": 2897.878448499995
+        },
+        "last_reply_ms": {
+          "median": 2856.2639284999987,
+          "min": 2745.7331729999623,
+          "max": 2911.1423709999826
+        },
+        "maximum_dispatch_skew_ms": 64.82175399997914,
+        "correct_second_replies": 48
+      },
+      "reuse-python": {
+        "aggregate_pss_mib": {
+          "median": 790.76171875,
+          "min": 788.7421875,
+          "max": 797.1787109375
+        },
+        "typical_reply_ms": {
+          "median": 174.53985375001935,
+          "min": 133.2871614999931,
+          "max": 206.935574500001
+        },
+        "last_reply_ms": {
+          "median": 190.82613400001947,
+          "min": 149.3307079999795,
+          "max": 230.1531139999895
+        },
+        "maximum_dispatch_skew_ms": 82.42992300000651,
+        "correct_second_replies": 48
+      }
+    }
+  },
+  "paired": {
+    "1": {
+      "extra_pss_mib": {
+        "median": 99.3125,
+        "min": 97.2294921875,
+        "max": 100.8974609375
+      },
+      "typical_reply_saved_ms": {
+        "median": 1632.4385265000103,
+        "min": 1446.6558350000582,
+        "max": 1976.963162000004
+      },
+      "last_reply_saved_ms": {
+        "median": 1632.4385265000103,
+        "min": 1446.6558350000582,
+        "max": 1976.963162000004
+      }
+    },
+    "4": {
+      "extra_pss_mib": {
+        "median": 260.7412109375,
+        "min": 258.6181640625,
+        "max": 262.9775390625
+      },
+      "typical_reply_saved_ms": {
+        "median": 1917.89409175,
+        "min": 1839.5827194999868,
+        "max": 2023.8802655000118
+      },
+      "last_reply_saved_ms": {
+        "median": 1926.1410894999997,
+        "min": 1865.764128999956,
+        "max": 2030.2441400000075
+      }
+    },
+    "8": {
+      "extra_pss_mib": {
+        "median": 470.578125,
+        "min": 467.7314453125,
+        "max": 477.37890625
+      },
+      "typical_reply_saved_ms": {
+        "median": 2604.9681342500116,
+        "min": 2515.8732654999767,
+        "max": 2718.620739499983
+      },
+      "last_reply_saved_ms": {
+        "median": 2669.7903064999764,
+        "min": 2528.82449599997,
+        "max": 2718.212097999981
+      }
+    }
+  }
+}
