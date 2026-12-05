@@ -57,15 +57,12 @@ def wait_for_containers(workers):
     names = [worker.name for worker in workers]
     deadline = time.monotonic() + 45
     while time.monotonic() < deadline:
-        result = cli("inspect", "--format", "{{.Name}} {{.Id}} {{.State.Pid}}",
-                     *names, check=False)
-        found = {}
-        for line in result.stdout.splitlines():
-            name, container_id, pid = line.split()
-            if int(pid) > 0:
-                found[name.removeprefix("/")] = (container_id, int(pid))
-        if set(found) == set(names):
-            return [found[name] for name in names]
+        result = cli("inspect", *names, check=False)
+        if result.returncode == 0:
+            found = {record["Name"].removeprefix("/"): (record["Id"], record["State"]["Pid"])
+                     for record in json.loads(result.stdout) if record["State"]["Pid"] > 0}
+            if set(found) == set(names):
+                return [found[name] for name in names]
         if any(worker.process.poll() is not None for worker in workers):
             raise RuntimeError("A Docker client exited before all containers were ready")
         time.sleep(0.1)
