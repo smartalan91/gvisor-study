@@ -95,3 +95,16 @@ python ai-llm/run/report_sessions.py ai-llm/results/session-reuse-new
 ```
 
 實驗限定同一 session、固定工具與固定資料。長駐程序會保留狀態，跨使用者隔離、閒置記憶體成本與 checkpoint/restore 需要各自量測。
+
+## 實驗 D：短暫空檔的記憶體與回覆延遲
+
+每組先執行一次相同的 CSV 任務，等 5 秒，再提交第二次請求。沿用實驗 C 的三種策略，分別在空檔第 1 秒與第 4 秒量 WSL2 Ubuntu 端每個容器的 containerd shim 與後代程序的 PSS，並量第二次請求到答案的時間。重建組的延遲含建立新容器及啟動 Python。記憶體 0 代表當下沒有該容器的程序樹，共用 Docker 程序與主機快取未計入。程序樹辨識沿用組內 [benchmark](../benchmark/run/bench.py) 的程序清單做法。
+
+[第三輪報告](results/2026-12-06-idle-tradeoff/summary.md)與[可放進投影片的取捨圖](results/2026-12-06-idle-tradeoff/idle_tradeoff.png)。
+
+```powershell
+.\ai-llm\run\measure_session_wsl.ps1 -Name idle-tradeoff-new -Experiment idle_tradeoff -Blocks 6
+python ai-llm/run/report_idle.py ai-llm/results/idle-tradeoff-new
+```
+
+本輪測單一 session 的短暫空檔。每個條件 6 次，檢查記憶體與回覆延遲的取捨。長時間空檔、多租戶併發、記憶體壓力及模型回應需要獨立量測。

@@ -34,6 +34,10 @@
 
 來源：[第二輪報告](results/2026-12-06-session-reuse/summary.md)、[逐筆呼叫資料](results/2026-12-06-session-reuse/sessions.jsonl)與[累積時間圖](results/2026-12-06-session-reuse/cumulative.png)。本輪只測同一 session 的工具環境重用，未測跨使用者隔離、閒置記憶體、LLM 輸出或 checkpoint/restore。
 
+第三輪完成 5 秒空檔的記憶體與回覆時間比較。以「關閉容器／只保留容器／保留容器與 Python」排序，systrap 的第 4 秒容器程序 PSS 中位數為 **0／89.0／189.2 MiB**，下一次回覆為 **2867.6／1608.7／70.4 ms**。runc 的對應數值為 **0／26.9／83.1 MiB** 與 **2029.5／1103.1／46.6 ms**。systrap 從只保留容器到連 Python 一起保留，同輪差值中位數為 **多 100.2 MiB、少等 1534.0 ms**，六輪均觀察到此方向。36 組共 72 次工具答案與 72 筆空檔取樣均通過核對。
+
+PSS 量的是 WSL2 Ubuntu 端單一容器的 shim 與後代程序；0 代表該樹已移除。沒有計入主機共用程序、快取與核心記憶體。這是在同一 session、固定任務和 5 秒間隔下的結果。併發、高密度部署、長時間空檔與 checkpoint/restore 尚未量測。見[第三輪報告](results/2026-12-06-idle-tradeoff/summary.md)與[取捨圖](results/2026-12-06-idle-tradeoff/idle_tradeoff.png)。
+
 ## 進行中
 
 - 本輪實驗 A（效能與正確性）、B（工具權限）均已完成，執行步驟與限制在 [`README.md`](README.md)。
@@ -57,4 +61,5 @@
 - 投影片可用的 PNG / SVG：[`完整任務圖`](results/2026-12-06-round1/figures/wall_time.png)、[`階段時間圖`](results/2026-12-06-round1/figures/phases.png)，SVG 在同目錄。圖已目視檢查。
 - 可重跑的 image 定義、[`workload.py`](image/workload.py)、固定資料生成器、[`experiment.py`](run/experiment.py)、量測與報告工具，步驟見 [`README.md`](README.md)。
 - 逐筆 raw 證據、版本、image ID、來源 hash、驗證與還原紀錄皆在正式結果資料夾。
+- roadmap / improvements 可引用第三輪的短空檔記憶體與回覆時間取捨。資料來自一個已跑過 Python 分析工具的 session，不能直接推算多個 session 的部署密度。
 - 建議敘事：roadmap 的隔離原理 → benchmark 的底層成本 → ai-llm 的完整工具任務 → security 的邊界 → improvements 的改進依據。實際順序待全組協調。
