@@ -1,0 +1,29 @@
+# AI 工具使用說明（ai-llm 子題）
+
+## 規劃
+
+- 使用者指定負責 `ai-llm/`，請 Codex 檢視 repo，提出介紹內容、實驗方向及與其他子題的銜接方式。
+- Codex 執行 `git pull`（已是最新），閱讀根目錄說明及 benchmark、roadmap、security 的 STATUS、相關說明與報告草稿。
+- Codex 查閱 gVisor 官方 Security Model、Google Developers Blog 的 ADK 應用範例，以及 gVisor 網站上的 agent 應用文章，提出 Python 工具執行的效能、正確性與權限邊界實驗。
+- 依 repo 的 AGENTS.md 建立本檔與 STATUS.md；文件整理參考 pages:write-page skill，依既有 repo 格式保存於本子題，未建立外部 Page。
+- AI 區分了組內既有結果、外部文件與未驗證假說；未執行容器實驗、未產生效能數字，未修改其他子題或根目錄文件。
+- 組員已決定：負責 ai-llm 子題並要求評估方向。主軸、實驗範圍、環境、其他組員分工仍待組員確認；尚未有組員審閱、重跑或驗證本次提案的紀錄。
+
+## 實作與量測
+
+- 組員同意依提案實際執行實驗，並明確允許暫時切換 WSL 網路為 none、重啟 WSL，在完成後還原，以進行 systrap 與 KVM 比較。
+- Codex 檢查本機，發現沒有 benchmark 組員的 vt-gvisor 環境；在既有 Ubuntu WSL 安裝 Docker Engine，於 /var/lib/gvisor-ai-llm 安裝經 SHA-512 驗證的 runsc release-20261130.0，建立專用 Docker daemon。未修改其他子題或根目錄文件。
+- Codex 撰寫固定 Python image、套件版本、合成資料生成器、獨立的 CSV 整數答案、矩陣驗證、量測 runner、權限 probes、接收器、Windows 操作腳本與圖表產生器。base image 已鎖定 digest；量測保存各次原始輸出、image ID、環境與 source SHA-256。
+- 實際 preflight 確認 runc 與 KVM 可執行；systrap 在原 WSL 設定下失敗。debug log 顯示 seccomp notify rules 的 device or resource busy，而 Docker 回報 out of memory，與 benchmark 既有紀錄相符。
+- 初次完整試跑的正常任務、權限對照與網路接收器檢查通過，但大量輸出測試使 runner 的容器清理等待逾時。Codex 修正自己撰寫的 runner：先停止 Docker client 並關閉 pipe，再移除容器；清理錯誤也保存 raw 診斷，接著重跑實際錯誤路徑確認。
+- 實驗程式由 AI 撰寫，並非受測模型在每次正式量測即時生成。實驗不量 LLM 品質、prompt injection 成功率或真實 container escape。
+- 組員已授權實作及 WSL 暫時調整；程式碼人工審閱、親自重跑與報告解讀仍待組員完成。AI 的執行檢查不等於組員已獨立驗證。
+- 正式量測在同一次 WSL networkingMode=none 環境完成，runc、systrap、KVM 各 5 項任務、每項 20 次，共 300 筆，另有 15 筆不計入的試跑。全部通過正確性檢查，18 項權限、6 項生命週期、1 項接收器檢查亦通過。
+- Codex 以另寫的核對工具從 342 份 raw 證據重建檢查，核對已知答案、runtime 順序、39 列統計與 16 個來源 hash，產生 verification.json；正式量測對應 commit 5b26be5，開始時工作樹乾淨。
+- Codex 用 matplotlib 產生 PNG / SVG 並目視檢查兩張圖，整理結果、限制與各子題銜接方式。完整任務中位數為 runc 3.093 s、systrap 3.643 s、KVM 3.809 s；不以這台 WSL2 筆電推論所有 agent 或 GPU inference 的效能。
+- 完成後確認暫時建立的 .wslconfig 已移除、Seccomp_filters 回到原先的 1，Ubuntu 對 gvisor.dev 的連線回傳 HTTP 200。紀錄在正式結果的 restoration.json。
+
+## 分支整合
+
+- 2026-12-06：組員要求建立新分支、push 並合併。Codex 建立 `ai-llm/experiments-round1`，保留組員對本檔兩個標題的調整，將 ai-llm 的實驗程式、結果與文件整合到最新 main；不改寫既有 commit。
+- 本次整合以結果核對工具確認 raw 證據、答案、統計與來源 hash；未重跑容器實驗，亦不代表組員已獨立驗證實驗。

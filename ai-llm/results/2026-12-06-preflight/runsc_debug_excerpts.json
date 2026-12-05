@@ -1,0 +1,27 @@
+{
+  "runsc.log.20261206-002355.166816.boot.txt": [
+    "I1206 00:23:55.213267       1 cli.go:285] Args: [runsc-sandbox --log=/run/containerd/io.containerd.runtime.v2.task/moby/ae0e0319dc8dadbf58b51fa80bfe53aa3b98e6f9f81f9237473dea556ed55764/log.json --log-format=json --debug-log=/var/lib/gvisor-ai-llm/logs/ --platform=systrap --systemd-cgroup=true --root=/var/lib/gvisor-ai-llm/exec/runtime-runc/moby --debug=true --log-fd=4 --debug-log-fd=5 boot --bundle=/run/containerd/io.containerd.runtime.v2.task/moby/ae0e0319dc8dadbf58b51fa80bfe53aa3b98e6f9f81f9237473dea556ed55764 --gofer-mount-confs=lisafs:none,lisafs:none,lisafs:none,lisafs:none --apply-caps=true --setup-root --total-host-memory 8130531328 --cpu-num 2 --lifecycle-cpu-num 8 --cpu-quota 200000 --cpu-period 100000 --total-memory 2147483648 --io-fds=6 --io-fds=7 --io-fds=8 --io-fds=9 --dev-io-fd=-1 --mounts-fd=10 --pin-ring-fd=11 --controller-fd=12 --spec-fd=13 --proc-umounter-fd=14 --stdio-fds=15 --stdio-fds=16 --stdio-fds=17 ae0e0319dc8dadbf58b51fa80bfe53aa3b98e6f9f81f9237473dea556ed55764]",
+    "D1206 00:23:55.213350       1 config.go:728] Config.PanicLog (--panic-log): (empty)",
+    "D1206 00:23:55.213526       1 config.go:730] Config.DisableSeccomp: false",
+    "D1206 00:23:55.213538       1 config.go:728] Config.PanicSignal (--panic-signal): -1",
+    "D1206 00:23:55.213603       1 config.go:728] Config.OCISeccomp (--oci-seccomp): true",
+    "D1206 00:23:55.213673       1 config.go:728] Config.TestOnlyAFSSyscallPanic (--TESTONLY-afs-syscall-panic): false",
+    "      \"memory\": {",
+    "    \"seccomp\": {",
+    "            \"seccomp\",",
+    "D1206 00:23:55.230439       1 timing.go:127] Timer for runsc boot: Timeline runsc boot reached midpoint memory usage initialized at 00:23:55.230439251 (unix nanos: 1796487835230439251)",
+    "D1206 00:23:55.230521       1 timing.go:127] Timer for runsc boot: Timeline runsc boot reached midpoint systrap memory file created at 00:23:55.230520906 (unix nanos: 1796487835230520906)",
+    "D1206 00:23:55.231860       1 timing.go:127] Timer for runsc boot: Timeline runsc boot reached midpoint memory file created at 00:23:55.231860543 (unix nanos: 1796487835231860543)",
+    "I1206 00:23:55.232060       1 loader.go:918] Setting total memory to 2.00 GB",
+    "D1206 00:23:55.264307       1 timing.go:127] Timer for runsc boot: Timeline runsc boot reached midpoint pre-seccomp callback done at 00:23:55.264306232 (unix nanos: 1796487835264306232)",
+    "W1206 00:23:55.264317       1 filter.go:63] *** SECCOMP WARNING: host filesystem enabled: syscall filters less restrictive!",
+    "D1206 00:23:55.264365       1 filter.go:69] Loaded precompiled seccomp instructions for options GOARCH=\"amd64\" Platform=\"systrap\" HostNetwork=false HostNetworkRawSockets=false HostFS=readwrite ProfileEnable=false Instrumentation=false NVProxy=false NVProxyCaps= TPUProxy=false RDMAProxy=false CgoEnabled=false PluginNetwork=false VendorSyscalls=\"\", using variables: map[controller_fd:12 proc_self_fd:10 self_pid_high32bits:0 self_pid_low32bits:1 systrap_self_pid_high32bits:0 systrap_self_pid_low32bits:1 systrap_sysmsg_thread_priority_high32bits:0 systrap_sysmsg_thread_priority_low32bits:1]",
+    "D1206 00:23:55.264394       1 timing.go:127] Timer for runsc boot: Timeline runsc boot reached midpoint precompiled seccomp program rendered at 00:23:55.264393367 (unix nanos: 1796487835264393367)",
+    "D1206 00:23:55.264520       1 timing.go:127] Timer for runsc boot: Timeline runsc boot reached midpoint seccomp filters installed at 00:23:55.264519366 (unix nanos: 1796487835264519366)",
+    "I1206 00:23:55.264697       1 vfs.go:1664] Setting cgroupfs memory defaults: limit=2147483648 bytes (2.00 GB)",
+    "D1206 00:23:55.264705       1 cgroupfs.go:337] cgroupfs.FilesystemType.GetFilesystem: default control values: map[memory.limit_in_bytes:2147483648]",
+    "I1206 00:23:55.264727       1 vfs.go:1691] created cgroup mounts for controllers [cpu cpuacct cpuset devices job memory pids]",
+    "W1206 00:23:55.267034       1 task_image.go:150] Failed to create new memory manager: failed to create a syscall thread: failed to install seccomp notify rules: device or resource busy",
+    "W1206 00:23:55.267352       1 urpc.go:385] urpc: RPC call for method containerManager.StartRoot failed: starting sandbox: creating process: out of memory"
+  ]
+}

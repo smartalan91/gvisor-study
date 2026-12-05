@@ -1,0 +1,5 @@
+# Keep recorded source hashes reproducible across Windows/Linux checkouts.
+Dockerfile text eol=lf
+*.ps1 text eol=lf
+*.txt text eol=lf
+.dockerignore text eol=lf

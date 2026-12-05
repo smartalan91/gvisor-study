@@ -1,0 +1,10 @@
+{
+  "initial_wslconfig_present": false,
+  "measurement_networking_mode": "none",
+  "measurement_seccomp_filters": 0,
+  "final_wslconfig_present": false,
+  "final_seccomp_filters": 1,
+  "outbound_check_url": "https://gvisor.dev/",
+  "outbound_http_status": 200,
+  "temporary_wsl_configuration_restored": true
+}

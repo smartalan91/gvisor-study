@@ -1,0 +1,10 @@
+{
+  "verified": true,
+  "formal_performance_records": 300,
+  "warmup_records": 15,
+  "boundary_checks": 18,
+  "lifecycle_checks": 6,
+  "summary_rows": 39,
+  "source_hashes_verified": 16,
+  "raw_evidence_checked": 342
+}

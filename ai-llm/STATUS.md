@@ -1,0 +1,52 @@
+# gVisor 在 AI / LLM 的應用：狀態
+
+最後更新：2026-12-06
+
+## 可以引用的結論
+
+第一輪實驗完成。主要來源是 [`results/2026-12-06-round1/summary.md`](results/2026-12-06-round1/summary.md)，精確數字在同目錄的 [`summary.csv`](results/2026-12-06-round1/summary.csv)。以下是本機單次實驗時段的描述性結果，不推廣為所有 agent 的效能。
+
+環境：本組員的 Ubuntu 24.04.3 on WSL2、kernel 6.18.58.1、Intel i5-13500H、Docker Engine 29.1.3、runsc release-20261130.0。正式比較全部在 WSL networkingMode=none 執行，三種 runtime 使用同一 image ID，限制 2 CPU / 2 GiB / 64 PID，BLAS 固定 1 thread。與 benchmark 組員的機器不同，KVM 屬於巢狀虛擬化，不能直接混合兩邊的絕對數字。
+
+| 完整容器任務時間，中位數 | runc | gVisor systrap | gVisor KVM |
+|---|---|---|---|
+| Python 啟動 | 0.974 s | 1.062 s | 1.048 s |
+| import numpy / pandas | 1.945 s | 2.599 s | 2.603 s |
+| CSV 分析 | 2.070 s | 2.685 s | 2.753 s |
+| 矩陣工作負載 | 3.115 s | 3.656 s | 3.708 s |
+| 完整任務：import + CSV + 矩陣 | 3.093 s | 3.643 s | 3.809 s |
+
+- 每項、每個 runtime 正式量 20 次，另各有一次不計入的試跑。300/300 筆正式任務通過正確性檢查。保存了 min–max 範圍，未控制 Windows 背景負載或 CPU 頻率，不能用中位數宣稱統計顯著差異。
+- 完整任務中位數，systrap 是 runc 的 1.18 倍，KVM 是 1.23 倍。這裡不含 LLM 回應、image 下載或套件安裝時間。
+- Python 內的 import 階段，中位數為 0.862 / 1.395 / 1.399 s；兩種 gVisor 約為 runc 的 1.62 倍。獨立 CSV 任務的讀檔加聚合階段為 0.0398 / 0.0560 / 0.1511 s；矩陣階段為 1.014 / 0.977 / 1.076 s。來源同上。矩陣階段含 NumPy 輸出陣列配置；不等於 benchmark 的純 C 運算測試。不同任務的中位數不能直接相減，完整任務與矩陣任務的時間範圍亦有重疊。
+- 權限行為：三種 runtime 都能讀到明確傳入的假 token、修改可寫 fixture、透過開放的測試網路傳送訊息；不傳 token、唯讀掛載、關閉網路時，對應存取未成功。這些是設定各自的效果，不能全部歸因於 gVisor，也不是 prompt injection 或 container escape 測試。
+- 18 項權限對照、6 項逾時 / 輸出超量清理檢查、1 項接收器訊息核對共 25/25 通過。原始資料在 [`records.jsonl`](results/2026-12-06-round1/records.jsonl) 與 [`raw/`](results/2026-12-06-round1/raw/)。
+- [`verification.json`](results/2026-12-06-round1/verification.json) 記錄由 AI 執行的資料核對：300 筆正式資料、15 筆試跑、342 份 raw 證據與 39 列統計，以及 16 個量測來源檔案的 SHA-256。量測對應 commit `5b26be5`，開始時工作樹乾淨。組員尚未獨立重跑。
+- 原 WSL 設定下，systrap 的 Docker 錯誤為 out of memory，debug log 的實際原因是 seccomp notify rules 的 device or resource busy；切換 none 後 preflight 成功。診斷在 [`results/2026-12-06-preflight/`](results/2026-12-06-preflight/)。完成後已移除本次暫建的 .wslconfig，回到原先 Seccomp_filters=1，並確認 Linux 對外 HTTP 200，見 [`restoration.json`](results/2026-12-06-round1/restoration.json)。
+
+應用背景可引用 [Google ADK 官方範例](https://developers.googleblog.com/build-zero-trust-ai-agents-with-googles-agent-development-kit/) 與 [gVisor Security Model](https://gvisor.dev/docs/architecture_guide/security/)。檔案掛載的組內既有結果仍引用 [`../security/README.md`](../security/README.md)，本次是 Python runner 整合驗證。
+
+## 進行中
+
+- 本輪實驗 A（效能與正確性）、B（工具權限）均已完成，執行步驟與限制在 [`README.md`](README.md)。
+- 2026-12-06：組員要求透過新分支 `ai-llm/experiments-round1` 推送並合併至 main；本輪整合包含實驗程式、正式結果、圖表與 AI 使用紀錄。
+- 待負責組員審閱程式與解讀、親自重跑核心實驗，再將本輪結果放入 12/8 約 2 分鐘報告與 12/24 demo。
+- 選做但未執行：離線 pip 安裝、同一 session 重用 sandbox、checkpoint/restore、GPU / 模型推論。預先安裝套件或重用環境能改善多少時間仍未驗證，不能當成結論。
+- 初次 smoke run 因 runner 大量輸出時的清理順序錯誤而中止；保留 [`NOTES.md`](results/2026-12-06-kvm-smoke/NOTES.md)。修正後的實測檢查在 [`results/2026-12-06-runner-fix/`](results/2026-12-06-runner-fix/)，不把試跑當正式效能資料。
+
+## 需要其他子題提供
+
+請負責組員在群組通知對方；以下尚未取得其他組員承諾。
+
+- `benchmark/`：本子題已自行完成首輪，無需替我們補做才能報告。可考慮在你們的環境重跑提供的 workload 作跨環境驗證；請協調引用方式，不混用兩台機器的數字。本子題未修改你們的量測程式。
+- `security/`：請協調報告，掛載隔離引用你們的既有結果；ai-llm 聚焦 Python 工具與權限設定，不重做 CVE、CAP_SYSLOG 或 host system call 統計。
+- `roadmap/`：請協調 agent session / checkpoint 的介紹範圍；由你們講上游進展，這裡講實測應用與邊界。
+- `improvements/`：已讀取最新 main 的 [`STATUS.md`](../improvements/STATUS.md)。回覆你們的需求：本輪測 CPU Python 工具，未量 GPU、nvproxy 或高密度 sandbox 的記憶體，無法提供這些面向的結論。可提供 import 與 CSV 階段成本作為後續分析依據；尚未定位到特定 gVisor 元件的因果關係，也沒有測 io_uring。
+
+## 可以提供給其他子題
+
+- 結果與限制：[`results/2026-12-06-round1/summary.md`](results/2026-12-06-round1/summary.md)。
+- 投影片可用的 PNG / SVG：[`完整任務圖`](results/2026-12-06-round1/figures/wall_time.png)、[`階段時間圖`](results/2026-12-06-round1/figures/phases.png)，SVG 在同目錄。圖已目視檢查。
+- 可重跑的 image 定義、[`workload.py`](image/workload.py)、固定資料生成器、[`experiment.py`](run/experiment.py)、量測與報告工具，步驟見 [`README.md`](README.md)。
+- 逐筆 raw 證據、版本、image ID、來源 hash、驗證與還原紀錄皆在正式結果資料夾。
+- 建議敘事：roadmap 的隔離原理 → benchmark 的底層成本 → ai-llm 的完整工具任務 → security 的邊界 → improvements 的改進依據。實際順序待全組協調。
