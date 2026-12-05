@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from experiment import IMAGE, LIMITS, ROOT, cli
-from idle_tradeoff import BENCH, GAP, load_process_table, membership, pss_snapshot
+from idle_tradeoff import BENCH, GAP, load_process_table, pss_snapshot
 from session_reuse import ROUND_ONE, Worker
 
 RUNTIME = "runsc"
@@ -53,6 +53,25 @@ def burst(workers, request):
     return release, replies
 
 
+def wait_for_containers(workers):
+    names = [worker.name for worker in workers]
+    deadline = time.monotonic() + 45
+    while time.monotonic() < deadline:
+        result = cli("inspect", "--format", "{{.Name}} {{.Id}} {{.State.Pid}}",
+                     *names, check=False)
+        found = {}
+        for line in result.stdout.splitlines():
+            name, container_id, pid = line.split()
+            if int(pid) > 0:
+                found[name.removeprefix("/")] = (container_id, int(pid))
+        if set(found) == set(names):
+            return [found[name] for name in names]
+        if any(worker.process.poll() is not None for worker in workers):
+            raise RuntimeError("A Docker client exited before all containers were ready")
+        time.sleep(0.1)
+    raise TimeoutError("Could not identify all containers before the first burst")
+
+
 def workload(name, output, sessions, policy, script, image, process_table):
     record = {}
     with ExitStack() as stack:
@@ -65,13 +84,13 @@ def workload(name, output, sessions, policy, script, image, process_table):
             logs.append(log)
             workers.append(stack.enter_context(Worker(RUNTIME, policy, container, image, script, errors)))
 
+        identities = wait_for_containers(workers)
+        if len(set(identities)) != sessions:
+            raise RuntimeError("Container identities must be distinct")
         first_release, first = burst(workers, 1)
         if any("error" in reply for reply in first):
             raise RuntimeError(f"Could not prepare all sessions: {first}")
         idle_start = first_release + max(reply["response_s"] for reply in first)
-        identities = [membership(worker.name) for worker in workers]
-        if len(set(identities)) != sessions:
-            raise RuntimeError("Container identities must be distinct")
         time.sleep(max(0, idle_start + PSS_AT - time.perf_counter()))
         sample_start = time.perf_counter() - idle_start
         table = process_table()
