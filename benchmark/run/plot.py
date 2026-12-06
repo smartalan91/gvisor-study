@@ -25,13 +25,15 @@ from matplotlib.path import Path as MplPath
 SURFACE, INK, INK2, AXIS = "#ffffff", "#191919", "#666666", "#c2c2c2"
 DPI = 200
 
-# A runtime keeps its colour in every figure. The four colours were checked for
-# colour-blind separation as a set; names are always printed next to the marks.
+# A runtime keeps its colour in every figure. The hues follow the charts of the ai-llm
+# sub-topic (runc blue, systrap teal, KVM orange), so the group's slides read the same
+# way throughout. The four colours were checked for colour-blind separation as a set;
+# names are always printed next to the marks.
 RUNTIMES = [
     ("runc", "runc", "#257de0"),
-    ("runsc", "gVisor systrap", "#f47230"),
-    ("runsc-kvm", "gVisor KVM", "#00b894"),
-    ("kata", "Kata", "#f2a600"),
+    ("runsc", "gVisor systrap", "#00b894"),
+    ("runsc-kvm", "gVisor KVM", "#f47230"),
+    ("kata", "Kata", "#6a4ce2"),
 ]
 
 LOWER, HIGHER = "越低越好", "越高越好"
