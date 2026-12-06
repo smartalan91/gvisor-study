@@ -17,3 +17,5 @@
 | 2026-12-03 | Claude 依組員的決定，把總表改寫成「攻擊目標、手法、勝負」的框架，讓報告呈現攻防的結構。 | 提出疑問：這樣算不算攻防大戰。 |
 | 2026-12-05 | Claude 讀組內 repo 的 `AGENTS.md` 與其他子題的 `STATUS.md`，依相同格式寫出本資料夾的 `README.md`、`STATUS.md`、報告草稿，並從 Word 報告取出截圖、對照 Fig. 編號放進 `figures/`。發現 benchmark 子題詢問 attack surface 量測，在 `STATUS.md` 回覆由 benchmark 負責。 | 詢問實驗環境是否要和 benchmark 統一；AI 建議不必重做、註明差異即可（待組員決定）。待審閱文件內容與報告講稿。 |
 | 2026-12-06 | Claude 從頭講解 gVisor 的原理與每個實驗的意義，出小測驗確認理解。依組員的回饋，把報告改成以 AI agent 為動機的開場，加上「攻擊者闖四關」的結構，並提出 12/24 demo 讓 AI 扮演攻擊者。 | 對照評分標準，認為原本的報告動機與創意不足，要求改版。 |
+| 2026-12-06 | 組員認為實驗太淺，Claude 提出從 host kernel 這一側追蹤 system call 的實驗，撰寫 `splice-test.c` 與 `run_trace.sh`。Claude 嘗試透過電腦操作在 VM 中執行，但誤開了另一個 VMware 視窗而中止。之後解讀結果，更新 README、STATUS、講稿與表格圖。 | 決定拿掉過度授權的實驗、採用 host kernel 追蹤實驗；在 VM 中親自執行腳本並截圖（Fig. 19）。 |
+| 2026-12-06 | Claude 設計 AI 攻擊者實驗：撰寫 prompt（`PROMPT.md`），扮演攻擊者依 prompt 產生 `recon.sh`，並撰寫在三個環境執行與評分的工具；以假資料測試評分流程。解讀結果時，指出評分程式把 runc 的日誌行數誤判為未洩漏。 | 要求把開場預告的 AI 攻擊者實驗做完；在 VM 中親自執行兩輪（預設權限、CAP_SYSLOG）並截圖（Fig. 20、21）。 |
