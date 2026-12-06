@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]*$')][string]$Name,
     [ValidateSet(6,12)][int]$Blocks = 6,
-    [ValidateSet('session_reuse','idle_tradeoff','concurrent_sessions')][string]$Experiment = 'session_reuse',
+    [ValidateSet('session_reuse','idle_tradeoff','concurrent_sessions','idle_timeout_policy')][string]$Experiment = 'session_reuse',
     [string]$Distro = 'Ubuntu'
 )
 $ErrorActionPreference = 'Stop'
