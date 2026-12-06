@@ -1,0 +1,13 @@
+                     │ directfs.txt │              erofs.txt              │
+                     │    sec/op    │    sec/op     vs base               │
+Python/startup/wall    157.8m ±  4%   156.8m ±  4%       ~ (p=0.992 n=24)
+Python/import/wall     696.7m ±  4%   660.0m ±  2%  -5.27% (p=0.000 n=24)
+Python/import/import   508.3m ±  4%   478.3m ±  3%  -5.91% (p=0.000 n=24)
+Python/csv/wall        809.4m ± 27%   780.8m ± 21%       ~ (p=0.419 n=24)
+Python/csv/csv         28.95m ± 36%   27.93m ± 14%       ~ (p=0.331 n=24)
+Python/csv/import      574.6m ± 28%   549.9m ± 21%       ~ (p=0.373 n=24)
+Python/full/wall        1.588 ±  1%    1.548 ±  1%  -2.51% (p=0.000 n=24)
+Python/full/csv        25.36m ±  5%   25.35m ±  1%       ~ (p=0.588 n=24)
+Python/full/import     475.4m ±  1%   452.1m ±  3%  -4.92% (p=0.000 n=24)
+Python/full/matrix     886.1m ±  0%   884.3m ±  1%       ~ (p=0.419 n=24)
+geomean                324.0m         314.0m        -3.10%

@@ -1,6 +1,6 @@
 # gVisor research and registered-file I/O
 
-**Updated November 13, 2026 · teacher-approved · six-person project.**
+**Updated December 6, 2026 · teacher-approved · six-person project.**
 
 Study gVisor's direction, AI/LLM applications, and competitors, then implement
 registered-file support in its experimental guest `io_uring` interface.
@@ -42,15 +42,23 @@ tests before measuring overhead. This feature alone establishes no LLM speedup.
 
 ## Current status
 
-| Check, as of November 13 | Result |
-|---|---|
-| Source audit at `f98c31b5b7d2` | Guest registration absent; relevant files fetched, full checkout pending |
-| Local ABI/bounds tests | Passed on Darwin ARM64, Go 1.27.2 |
-| Linux ARM64/AMD64 static builds and `go vet` | Passed |
-| Native/baseline runtime comparison | Pending |
-| Sentry patch, race/restore/performance tests, upstream PR | Pending |
+Runtime checks ran on ARM64 OrbStack Linux (kernel `7.2.12-orbstack`). Patches
+live on local branches of our gVisor checkout; no upstream PR is open yet.
+Raw evidence is kept locally under `implementation/results/` (not committed).
 
-Next: prepare a Linux runtime, pin the full source tree, record kernel/runtime
-versions and limits, then demonstrate native registration success versus
-baseline `ENOSYS` with `--iouring`. Count skips separately; cross-compilation
-does not establish runtime correctness.
+| Work, as of December 6 | Branch / evidence | Result |
+|---|---|---|
+| Source audit at `f98c31b5b7d2` | [Design](implementation/DESIGN.md) | Guest registration absent; `io_uring_register` returns `ENOSYS` |
+| Registered-file harness | `implementation/` | Native Linux 28 cases pass; stock gVisor passes only its 2 baseline cases and returns `ENOSYS` for registration |
+| READV positional offsets (step 2 prerequisite) | `io-uring-readv-offsets` (`280ae18`) | gVisor `io_uring` suite: patched 40/40 on systrap and ptrace; stock 31 pass, 9 expected failures; native 36 pass, 4 skip |
+| Registration lifecycle tests | `io-uring-registration-tests` (`af000fb`) | 3 tests pass on native Linux; skip in gVisor until the Sentry registration table exists |
+| Restore demand-read wakeup | `perf/restore-demand-reads` (`6a097dc`, `c2ee399`, `2aae162`) | A demand read no longer waits behind an unrelated page load: 102.9 ms → 15.6 µs with a 100 ms unrelated read (n=24, p=0.000). Regression test fails on stock and on a no-wake mutant, passes on the patch |
+| End-to-end agent restore | Same branch | No significant change (n=24 per case); the micro-level fix does not show up in whole-agent restore time on this host |
+| EROFS Python root | [Benchmark](implementation/README.md#python-agent-sandbox-with-an-erofs-root) | NumPy/pandas import task 5.3% faster than Directfs; full task 2.5% faster (n=24, p=0.000) |
+| Port forwarding with `--network=none` | `fix/portforward-network-none` (`31618a3`, pushed to fork) | Prepared; paired baseline/patched runs recorded |
+| Sentry registration table, fixed-file READV, updates | — | Not started; the full A/B close-and-reuse demo is not yet possible in gVisor |
+
+Next: implement the Sentry registration table (step 1), then fixed-file READV
+and updates, and enable the lifecycle tests in gVisor. Discuss scope on
+`#gvisor-dev` before opening upstream PRs. None of this work establishes an LLM
+speedup.
