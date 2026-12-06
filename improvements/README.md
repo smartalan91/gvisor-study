@@ -19,7 +19,7 @@
 | **純記憶體檔案（tmpfs 建寫刪）** | 5.08 µs | 31.1 µs (6.1×) | 56.9 µs (11×) | 2.19 µs (0.43×) | **gVisor 輸**：不碰 Host 硬碟仍因 system call 明顯變慢 |
 | **System call（`getppid()`）** | 74.6 ns | 746 ns (10×)（`syscall()` 為 25×） | 392 ns (5.3×) | 44.1 ns (0.59×) | **gVisor 輸**：攔截成本高，且 systrap 吃指令寫法 |
 | **記憶體配置（`mmap+munmap`）** | 1.80 µs | 21.8 µs (12×) | 11.5 µs (6.4×) | 763 ns (0.42×) | **gVisor 輸**：Sentry 記憶體管理開銷明顯 |
-| **小區塊隨機讀寫（`fio` 4 KiB）** | 1.33M / 1.04M IOPS | 讀取 32% / 寫入 36% | 讀取 7% / 寫入 8% | 讀取 74% / 寫入 3% | **gVisor 輸 `runc`**，隨機讀取也輸 Kata |
+| **小區塊隨機讀寫（`fio` 4 KiB）** | 1.33M / 1.04M IOPS | 讀取 32% / 寫入 36% | 讀取 7% / 寫入 8% | 讀取 74% / 寫入 3% | **gVisor隨機讀取輸 Kata** |
 | **網路吞吐量（`iperf3`）** | 61.1 Gbit/s | 傳入 54% / 傳出 30% | 傳入 52% / 傳出 57% | 傳入 109% / 傳出 31% | **gVisor 弱項**：netstack 吞吐量折損大 |
 | **HTTP 壓測（nginx keep-alive）** | 126K req/s（p99: 825 µs） | 9%（中位 10× / **p99 32×**） | 21%（中位 4.8× / p99 6.2×） | 9%（p99 10×） | **gVisor 最慘**：高併發下尾端延遲抖動最嚴重 |
 
@@ -37,8 +37,8 @@
    - `fio` 4 KiB 隨機讀寫僅剩 32%–36%（systrap）與 7%–8%（KVM）。相較 2019 年論文，gVisor 靠 `directfs` 把 host 檔案 metadata 成本從 216× 壓到 5.8×，但網路吞吐量（30%–57%）相較 2019 年（34%）幾乎停滯。
 2. **systrap 攔截成本、指令改寫限制與高密度記憶體開銷**
    - 即使是不碰 Host 硬碟的 `tmpfs` 建寫刪，gVisor 仍慢 6.1×（systrap）到 11×（KVM）；`systrap` 的 syscall patching 又只認得 `mov $N,%eax; syscall` 序列，改用 `syscall()` 函式呼叫時延遲直接從 `0.73 µs` 暴增至 `1.91 µs`（25×）。
-   - 在 WSL2 預設網路模式下，`systrap` 會與 WSL 的 seccomp 過濾器衝突（`EBUSY`）導致無法啟動，且 Docker 僅回報誤導性的 `out of memory`。
-   - 扣除 `containerd shim` 後，單一閒置 gVisor 容器仍佔用 `45.2 MiB`（`runc` 僅 `0.965 MiB`，相差 47×），在單機高密度部署數百個輕量沙盒（如 AI Agent）時會累積可觀的記憶體壓力。
+   - 在 WSL2 預設網路模式下，`systrap` 會與 WSL 的 seccomp 過濾器衝突（`EBUSY`）導致無法啟動，且 Docker 僅回報誤導性的 `out of memory`（此現象已在 `benchmark/` 與 `ai-llm/` 兩台不同機器上獨立重現）。
+   - 扣除 `containerd shim` 後，單一閒置 gVisor 容器仍佔用 `45.2 MiB`（`runc` 僅 `0.965 MiB`，相差 47×）。在 `ai-llm/` 第四輪的 8 個 `systrap` session 併發實測中也顯示明顯的記憶體與延遲取捨：若只保留容器（320.0 MiB PSS），第二波回覆延遲達 `2856.3 ms`；若為壓低延遲至 `190.8 ms` 而同時保留容器與 Python，合計 PSS 則升至 `790.8 MiB`。
 3. **Linux ABI 相容性落後與細微語意落差**（來源：`security/` 實驗報告）
    - Sentry 模擬的 kernel 版本停留在 `4.19.0-gvisor`，現代非同步介面 `io_uring_setup()` 預設回傳 `EPERM`。
    - 唯讀檔案寫入失敗時，`runc` 回傳 `Read-only file system`，`runsc` 回傳 `Permission denied`，存在行為差異。
