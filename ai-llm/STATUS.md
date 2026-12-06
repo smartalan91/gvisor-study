@@ -50,7 +50,7 @@ PSS 量的是 WSL2 Ubuntu 端單一容器的 shim 與後代程序；0 代表該�
 
 - 本輪實驗 A（效能與正確性）、B（工具權限）均已完成，執行步驟與限制在 [`README.md`](README.md)。
 - 2026-12-06：組員要求透過新分支 `ai-llm/experiments-round1` 推送並合併至 main；本輪整合包含實驗程式、正式結果、圖表與 AI 使用紀錄。
-- [12/8 投影片設計與講稿](presentation/2026-12-08.md)已起草，主講 3 張、約 1 分 50 秒，待負責組員試講並確認全組轉場。12/24 demo 與組員獨立重跑待確認。
+- 12/8 口頭報告以騰訊的 Agentic-RL 沙箱案例帶入工具執行，接續本組的重用與回收實驗。主講 3 張、約 1 分 50 秒，待負責組員試講並確認全組轉場。12/24 demo 與組員獨立重跑待確認。[可編輯 PowerPoint](presentation/2026-12-08.pptx)、[設計與講稿](presentation/2026-12-08.md)。
 - 選做但未執行：離線 pip 安裝、checkpoint/restore、GPU / 模型推論。
 - 初次 smoke run 因 runner 大量輸出時的清理順序錯誤而中止；保留 [`NOTES.md`](results/2026-12-06-kvm-smoke/NOTES.md)。修正後的實測檢查在 [`results/2026-12-06-runner-fix/`](results/2026-12-06-runner-fix/)，不把試跑當正式效能資料。
 
