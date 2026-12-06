@@ -38,14 +38,14 @@ Young et al.（HotCloud '19）的數字已對照論文原文，整理在 `README
 
 ## 進行中
 
-- 12/8 報告：四張英文投影片在 [`presentation/slides/benchmark-slides.pptx`](presentation/slides/benchmark-slides.pptx)，版面照全組的簡報，講稿與數字來源在 [`presentation/2026-12-08.md`](presentation/2026-12-08.md)。負責組員尚未審閱，也還沒匯入全組的簡報。
+- 12/8 報告：四張英文投影片在 [`presentation/slides/benchmark-slides.pptx`](presentation/slides/benchmark-slides.pptx)，版面照全組的簡報，講稿與數字來源在 [`presentation/2026-12-08.md`](presentation/2026-12-08.md)。四張已匯入全組的簡報（第 6 到 9 張）。講稿待負責組員審閱。
 - 完整的設定對照：platform、syscall patching、directfs、rootfs overlay、網路模式（預計 2026-12-20 完成）。
 - Host system call 統計：gVisor 實際對 host kernel 發出哪些 system call（預計 2026-12-20 完成）。`security/` 已回覆不做全體統計，由我們量；會參考他們的 `security/experiments/host_trace/run_trace.sh`。
 
 ## 需要其他子題提供
 
-- 全組：報告順序要確認。簡報目錄頁是 roadmap → AI & LLM → benchmark → security → improvements，但 `roadmap/presentation/2026-12-08.md` 的最後一句與 `ai-llm/presentation/2026-12-08.md` 的第一句都假設 benchmark 緊接在 roadmap 之後。兩種順序我們都能配合，見 [`presentation/2026-12-08.md`](presentation/2026-12-08.md) 的「待全組確認」。
-- `security/`、`ai-llm/`：先前的兩個問題都已在你們的 `STATUS.md` 得到回覆，目前沒有其他需求。
+- 目前沒有。報告順序已定：簡報的目錄頁改成 roadmap → benchmark → AI & LLM → security → improvements，和 roadmap、ai-llm 兩份講稿的銜接句一致。
+- `security/`、`ai-llm/`：先前的兩個問題都已在你們的 `STATUS.md` 得到回覆。
 
 ## 可以提供給其他子題
 

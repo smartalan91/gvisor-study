@@ -152,7 +152,7 @@ def bar_chart(path, rows, unit, pitch, gutter, label_room, emphasise=False):
     ax.set_xlim(0, xmax)
     ax.set_ylim(len(rows) - 0.5, -0.5)
     x_per_in, y_per_in = xmax / plot_w, len(rows) / plot_h
-    half = 0.26 * y_per_in / 2                     # bar thickness 0.26 in
+    half = min(0.32, pitch / 2) * y_per_in / 2     # bar thickness, at most 0.32 in
     rx, ry = 0.05 * x_per_in, 0.05 * y_per_in      # corner radius
     for row, ((_, colour, _), median) in enumerate(zip(rows, medians)):
         ax.add_patch(PathPatch(plot.rounded_bar(median, row - half, row + half, rx, ry),
@@ -238,7 +238,7 @@ def slide_runtimes(deck):
          size=13, colour=TEXT2)
 
     block(slide, 0.4, 1.5, 9.2, 3.2)
-    text(slide, 0.7, 1.68, 8.6, 0.3, "Four runtimes, one image. Who handles a system call?",
+    text(slide, 0.7, 1.68, 8.6, 0.3, "Who handles a system call?",
          size=12, colour=TEXT2)
     rows = [("runc", "runc", "The host kernel (our baseline)"),
             ("runsc", "gVisor systrap", "Sentry, a kernel in user space. Traps calls with seccomp"),
@@ -267,44 +267,38 @@ COST_COLUMNS = [("runsc", ["gVisor", "systrap"]), ("runsc-kvm", ["gVisor", "KVM"
 
 def slide_costs(deck, values, units):
     slide = new_slide(deck, "Compute is free; system calls and I/O are not", NOTES[1])
-    block(slide, 0.4, 1.0, 9.2, 3.55)
+    block(slide, 0.4, 1.0, 9.2, 4.1)
 
-    cell_w, cell_h, pitch = 1.15, 0.56, 0.66
+    cell_w, cell_h, pitch = 1.15, 0.66, 0.78
     x_cells = [5.8 + i * (cell_w + 0.07) for i in range(len(COST_COLUMNS))]
     heads = [(4.4, 1.15, "runc", ["runc", "(measured)"], PP_ALIGN.RIGHT)]
     heads += [(x, cell_w, key, label, PP_ALIGN.CENTER) for x, (key, label) in zip(x_cells, COST_COLUMNS)]
     for x, w, key, label, align in heads:
-        text(slide, x, 1.14, w, 0.44, label, size=11, align=align, anchor=MSO_ANCHOR.BOTTOM, spacing=1.0)
-        block(slide, x, 1.63, w, 0.035, fill=COLOUR[key], shape=MSO_SHAPE.RECTANGLE)
+        text(slide, x, 1.2, w, 0.44, label, size=11, align=align, anchor=MSO_ANCHOR.BOTTOM, spacing=1.0)
+        block(slide, x, 1.69, w, 0.035, fill=COLOUR[key], shape=MSO_SHAPE.RECTANGLE)
 
     for index, (metric, label, detail) in enumerate(COST_ROWS):
-        y = 1.8 + index * pitch
+        y = 1.9 + index * pitch
         base = statistics.median(values[metric]["runc"])
-        text(slide, 0.7, y + 0.02, 3.6, 0.3, label, size=15)
-        text(slide, 0.7, y + 0.32, 3.6, 0.22, detail, size=10.5, colour=TEXT2)
-        text(slide, 4.4, y, 1.15, cell_h, plot.fmt(base, units[metric]), size=12, colour=TEXT2,
+        text(slide, 0.7, y + 0.04, 3.6, 0.32, label, size=16)
+        text(slide, 0.7, y + 0.38, 3.6, 0.24, detail, size=11, colour=TEXT2)
+        text(slide, 4.4, y, 1.15, cell_h, plot.fmt(base, units[metric]), size=13, colour=TEXT2,
              align=PP_ALIGN.RIGHT, anchor=MSO_ANCHOR.MIDDLE)
         for x, (key, _) in zip(x_cells, COST_COLUMNS):
             factor = plot.cost_factor(metric, statistics.median(values[metric][key]), base)
             colour = plot.cost_colour(factor)
             block(slide, x, y, cell_w, cell_h, fill=colour, radius=0.05)
-            text(slide, x, y, cell_w, cell_h, plot.times(factor), size=18, bold=True,
+            text(slide, x, y, cell_w, cell_h, plot.times(factor), size=20, bold=True,
                  colour=plot.ink_on(colour), align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
 
-    text(slide, 0.45, 4.72, 9.1, 0.5,
-         ["Each cell: how many times slower than runc (medians).",
-          "Everything ran inside WSL2, so gVisor KVM and Kata use nested virtualization here."],
-         size=10.5, colour=TEXT2, spacing=1.2)
 
-
-def chart_cards(slide, cards, footer):
-    """Two cards side by side, each a heading, what was measured and one chart; one line below."""
+def chart_cards(slide, cards):
+    """Two cards side by side, each a heading, what was measured and one chart."""
     for x, (heading, detail, picture) in zip((0.4, 5.1), cards):
-        block(slide, x, 1.0, 4.5, 3.55)
+        block(slide, x, 1.0, 4.5, 4.1)
         text(slide, x + 0.22, 1.16, 4.1, 0.3, heading, size=14, bold=True)
         text(slide, x + 0.22, 1.5, 4.1, 0.26, detail, size=11, colour=TEXT2)
         slide.shapes.add_picture(str(OUT / picture), Inches(x + 0.1), Inches(1.95), width=Inches(4.3))
-    text(slide, 0.45, 4.72, 9.1, 0.3, footer, size=10.5, colour=TEXT2)
 
 
 def slide_startup(deck):
@@ -312,7 +306,7 @@ def slide_startup(deck):
     chart_cards(slide, [
         ("Start and stop one container", "docker run alpine true", "startup.png"),
         ("Memory held by an idle container", "host PSS, runtime processes included", "idle_memory.png"),
-    ], "An idle gVisor sandbox holds about 44 MiB more than runc. A Kata VM holds about 237 MiB more.")
+    ])
 
 
 def slide_mechanisms(deck):
@@ -320,7 +314,7 @@ def slide_mechanisms(deck):
     chart_cards(slide, [
         ("systrap patches system call instructions", "Cost of one getppid() call", "syscall_patching.png"),
         ("directfs: the Sentry opens host files itself", "Open + close a file on a bind mount", "directfs.png"),
-    ], "Next, by 20 December: the remaining configuration switches, and which host system calls gVisor makes.")
+    ])
 
 
 NOTES = [
@@ -363,7 +357,7 @@ def main():
     names = [(key, label, colour) for key, label, colour in plot.RUNTIMES]
     for metric, name in (("startup", "startup.png"), ("mem_idle_total", "idle_memory.png")):
         bar_chart(OUT / name, [(label, colour, values[metric][key]) for key, label, colour in names],
-                  units[metric], pitch=0.5, gutter=1.25, label_room=1.2)
+                  units[metric], pitch=0.61, gutter=1.25, label_room=1.2)
 
     # runc and gVisor as shipped are the round-1 medians, the same numbers as in the table.
     # The switched-off runs are from the ablation probe (3 runs of 2 s each); its own
@@ -376,7 +370,7 @@ def main():
             ("runc", COLOUR["runc"], values[metric]["runc"]),
             ("gVisor\nas shipped", gvisor, values[metric]["runsc"]),
             (off_label, tint(gvisor), probe[(off_runtime, metric)]),
-        ], "ns", pitch=0.66, gutter=1.05, label_room=1.3, emphasise=True)
+        ], "ns", pitch=0.81, gutter=1.05, label_room=1.3, emphasise=True)
 
     deck = Presentation()
     deck.slide_width, deck.slide_height = Inches(10), Inches(5.625)
