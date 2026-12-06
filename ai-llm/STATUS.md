@@ -50,7 +50,8 @@ PSS 量的是 WSL2 Ubuntu 端單一容器的 shim 與後代程序；0 代表該�
 
 - 本輪實驗 A（效能與正確性）、B（工具權限）均已完成，執行步驟與限制在 [`README.md`](README.md)。
 - 2026-12-06：組員要求透過新分支 `ai-llm/experiments-round1` 推送並合併至 main；本輪整合包含實驗程式、正式結果、圖表與 AI 使用紀錄。
-- 12/8 口頭報告以騰訊案例帶入，完整版 11 頁涵蓋六輪正式實驗（README A–G 七模組）及 Qwen demo，保留七張原始結果圖與權限對照表。每頁備忘稿附快速與完整講稿，約兩分鐘的路線待組員試講。12/24 demo 與組員獨立重跑待確認。[完整 PowerPoint](presentation/2026-12-08-full.pptx)、[架構、設計與講稿](presentation/2026-12-08.md)。
+- 12/8 口頭報告以騰訊案例帶入，完整版 11 頁涵蓋六輪正式實驗（README A–G 七模組）及 Qwen demo，保留七張原始結果圖與權限對照表。每頁備忘稿附快速與完整講稿，約兩分鐘的路線待組員試講。[完整 PowerPoint](presentation/2026-12-08-full.pptx)、[架構、設計與講稿](presentation/2026-12-08.md)。
+- 12/24 的 AI／LLM demo 段落已完成，57 秒、1080p、有中文字幕。以另一次 Qwen 和 gVisor systrap 實跑呈現模型選工具、保存 JSON、回收原容器、新容器接續與驗證結果。待全組剪入合輯，組員獨立重跑待確認。[Demo MP4](presentation/2026-12-24-qwen-demo.mp4)。
 - 選做但未執行：離線 pip 安裝、checkpoint/restore、GPU / 模型推論。
 - 初次 smoke run 因 runner 大量輸出時的清理順序錯誤而中止；保留 [`NOTES.md`](results/2026-12-06-kvm-smoke/NOTES.md)。修正後的實測檢查在 [`results/2026-12-06-runner-fix/`](results/2026-12-06-runner-fix/)，不把試跑當正式效能資料。
 
