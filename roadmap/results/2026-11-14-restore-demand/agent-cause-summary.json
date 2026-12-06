@@ -1,0 +1,8 @@
+{
+  "total_restores": 48,
+  "normal_staging_all_resident": 24,
+  "controlled_staging_all_evicted": 24,
+  "baseline_restores": 24,
+  "baseline_page_waiters": 0,
+  "baseline_finished_before_start": 23
+}

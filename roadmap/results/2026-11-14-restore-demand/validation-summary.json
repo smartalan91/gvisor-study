@@ -1,0 +1,30 @@
+{
+  "base": "23012ba129bbb7aefbe255e315431d1a73de1079",
+  "ordinary": {
+    "runs_each": 10,
+    "passed": [
+      "aio",
+      "stateio",
+      "stateipc",
+      "pgalloc"
+    ]
+  },
+  "race": {
+    "runs_each": 3,
+    "passed": [
+      "aio",
+      "stateio",
+      "stateipc",
+      "pgalloc",
+      "kernel"
+    ],
+    "mm": "3 timeouts, repeated platform subprocess SIGSEGV; unchanged baseline reproduces (baseline-mm-race.log)",
+    "final_pgalloc_runs": 10
+  },
+  "source_lint": "final-lint.log: passed",
+  "lint_cc": "fresh 19-source database: unchanged test/syscalls/linux/io_uring.cc:63 misc-include-cleaner warning",
+  "candidate": "6a097dc",
+  "regression": "baseline and no-demand-wake mutant fail; candidate passes",
+  "reviews": "security/hardening/correctness, performance/testing, general/style/docs/free-range: resolved",
+  "release": "final-release.log: full fileset built and installed"
+}

@@ -1,0 +1,19 @@
+{
+  "base": "23012ba129bbb7aefbe255e315431d1a73de1079",
+  "prototype": "6a097dc2035dffe417e1a76ac208bd5bb025d8d9",
+  "checkout": "c2ee3997e1b709988a416064537b23cd1615f24b",
+  "diff_sha256": "284f1d9db3bf3dab9da671bba598476c5c4c9c7e5544e4be94631f893ecc6527",
+  "benchmark_sha256": "7f1c00ea3a6f04b98d1493b5cc7cbc58b35e4ec80c0a766df95e71cc2452ebad",
+  "samples_per_build": 24,
+  "iterations_per_sample": 3,
+  "kernel": "Linux 40870cbbf463 7.2.12-orbstack-00394-gbecdd6130068 #1 SMP PREEMPT Thu Oct 22 22:17:17 UTC 2026 aarch64 aarch64 aarch64 GNU/Linux",
+  "container": "us-central1-docker.pkg.dev/gvisor-presubmit/gvisor-presubmit-images/default_aarch64@sha256:485fb1a8e7dd871774537a20fcae5f185708f07045ac3849805113029a6bdf19",
+  "scope": "synthetic spare-slot demand wait, IOReader, 0/10/100 ms unrelated read",
+  "cpu_list": "4",
+  "builds": [
+    "baseline",
+    "prototype",
+    "patched"
+  ],
+  "order": "rotating mirrored build order"
+}

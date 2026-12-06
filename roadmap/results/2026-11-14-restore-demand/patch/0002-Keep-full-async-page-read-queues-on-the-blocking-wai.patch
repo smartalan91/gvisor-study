@@ -1,0 +1,104 @@
+From c2ee3997e1b709988a416064537b23cd1615f24b Mon Sep 17 00:00:00 2001
+From: Xinsheng Ooi <ooixinsheng@gmail.com>
+Date: Sat, 14 Nov 2026 17:57:20 +0800
+Subject: [PATCH 2/3] Keep full async page-read queues on the blocking wait
+ path
+
+Only wait for demand notifications while reader capacity is available. A full queue needs a completion before another read can be submitted, so retain AsyncReader.Wait with one minimum completion there. Extend the spare-capacity regression across consecutive demand reads and full-to-spare queue transitions.
+---
+ pkg/sentry/pgalloc/save_restore.go      | 10 +++---
+ pkg/sentry/pgalloc/save_restore_test.go | 48 +++++++++++++------------
+ 2 files changed, 30 insertions(+), 28 deletions(-)
+
+diff --git a/pkg/sentry/pgalloc/save_restore.go b/pkg/sentry/pgalloc/save_restore.go
+index 9ee1478..96338b0 100644
+--- a/pkg/sentry/pgalloc/save_restore.go
++++ b/pkg/sentry/pgalloc/save_restore.go
+@@ -2097,12 +2097,10 @@ func (apfl *AsyncPagesFileLoad) main() {
+ 
+ 		// Wait for any number of reads to complete.
+ 		minCompletions := 1
+-		if apfl.readNotifications {
+-			events := aplReadCompleted
+-			if apfl.canEnqueue() {
+-				events |= aplLFPending
+-			}
+-			apfl.lfStatus.WaitFor(events)
++		if apfl.readNotifications && apfl.canEnqueue() {
++			// Demand can use spare capacity; a full queue must wait for a
++			// completion before any more reads can be submitted.
++			apfl.lfStatus.WaitFor(aplReadCompleted | aplLFPending)
+ 			apfl.lfStatus.Ack(aplReadCompleted)
+ 			// The wakeup may be a new demand rather than a completion.
+ 			// Nonblocking Wait also permits submitting it on the next loop.
+diff --git a/pkg/sentry/pgalloc/save_restore_test.go b/pkg/sentry/pgalloc/save_restore_test.go
+index 2ece28d..153810e 100644
+--- a/pkg/sentry/pgalloc/save_restore_test.go
++++ b/pkg/sentry/pgalloc/save_restore_test.go
+@@ -309,6 +309,7 @@ func TestAsyncLoadDemandWithSpareCapacity(t *testing.T) {
+ 	fr := allocateSaveTestPages(t, f)
+ 	pwritePage(t, f, fr, 2, 1)
+ 	pwritePage(t, f, fr, 3, 2)
++	pwritePage(t, f, fr, 4, 3)
+ 	metadata, pages := saveTestPageFiles(t, f, false)
+ 	restored := newSaveTestMemoryFile(t, "", false)
+ 	src := &firstReadBlocked{
+@@ -353,30 +354,33 @@ func TestAsyncLoadDemandWithSpareCapacity(t *testing.T) {
+ 	case <-time.After(5 * time.Second):
+ 		t.Fatal("background read did not start")
+ 	}
+-	// The first page is in flight. Demand the adjacent page after the loader
+-	// has passed its priority scan, with no new MemoryFile registration.
+-	demand := memmap.FileRange{Start: fr.Start + 3*uint64(hostarch.PageSize), End: fr.Start + 4*uint64(hostarch.PageSize)}
+-	demandDone = make(chan error, 1)
+-	go func() {
+-		defer close(demandDone)
+-		_, err := restored.MapInternal(demand, hostarch.Read)
+-		demandDone <- err
+-	}()
+-	select {
+-	case err := <-demandDone:
+-		if err != nil {
+-			t.Fatalf("MapInternal: %v", err)
++	// Each demand fills the remaining slot while the first page stays in
++	// flight. The next demand must also progress after that full queue drains.
++	for page := 3; page <= 4; page++ {
++		demand := memmap.FileRange{Start: fr.Start + uint64(page)*uint64(hostarch.PageSize), End: fr.Start + uint64(page+1)*uint64(hostarch.PageSize)}
++		done := make(chan error, 1)
++		demandDone = done
++		go func() {
++			defer close(done)
++			_, err := restored.MapInternal(demand, hostarch.Read)
++			done <- err
++		}()
++		select {
++		case err := <-done:
++			if err != nil {
++				t.Fatalf("MapInternal page %d: %v", page, err)
++			}
++		case <-time.After(5 * time.Second):
++			t.Fatalf("demand for page %d waited for an unrelated read with a reader slot available", page)
+ 		}
+-	case <-time.After(5 * time.Second):
+-		t.Fatal("demand load waited for an unrelated read with a reader slot available")
++		want := make([]byte, hostarch.PageSize)
++		want[17] = byte(page - 1)
++		restored.forEachMappingSlice(demand, func(bs []byte) {
++			if !bytes.Equal(bs, want) {
++				t.Fatalf("restored page %d contents differ", page)
++			}
++		})
+ 	}
+-	want := make([]byte, hostarch.PageSize)
+-	want[17] = 2
+-	restored.forEachMappingSlice(demand, func(bs []byte) {
+-		if !bytes.Equal(bs, want) {
+-			t.Fatal("restored page contents differ")
+-		}
+-	})
+ }
+ 
+ // TestSaveToExitAfterSaving checks that SaveTo leaves zero pages that are
+-- 
+2.54.0 (Apple Git-157)
+

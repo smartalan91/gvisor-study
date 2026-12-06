@@ -1,0 +1,9 @@
+goos: linux
+goarch: arm64
+                       │ baseline.txt │             patched.txt             │
+                       │    sec/op    │    sec/op     vs base               │
+AgentRestore/warm-4       2.968 ± 13%    2.935 ±  7%       ~ (p=0.455 n=24)
+AgentTools/warm-4        363.9m ± 11%   371.2m ± 19%       ~ (p=0.660 n=24)
+AgentRestore/evicted-4    3.443 ± 15%    3.453 ±  8%       ~ (p=0.407 n=24)
+AgentTools/evicted-4     354.2m ±  5%   358.2m ±  7%       ~ (p=0.574 n=24)
+geomean                   1.071          1.077        +0.57%

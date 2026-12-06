@@ -1,0 +1,8 @@
+goos: linux
+goarch: arm64
+                                    │   baseline.txt   │            prototype.txt             │             patched.txt              │
+                                    │      sec/op      │    sec/op     vs base                │    sec/op     vs base                │
+RestoreDemand/UnrelatedRead=0s-4          25.17µ ± 49%   22.31µ ± 23%        ~ (p=0.228 n=24)   21.79µ ± 23%        ~ (p=0.199 n=24)
+RestoreDemand/UnrelatedRead=10ms-4     10879.17µ ±  3%   13.86µ ± 20%  -99.87% (p=0.000 n=24)   13.48µ ± 37%  -99.88% (p=0.000 n=24)
+RestoreDemand/UnrelatedRead=100ms-4   102858.12µ ±  1%   13.28µ ± 20%  -99.99% (p=0.000 n=24)   15.63µ ± 39%  -99.98% (p=0.000 n=24)
+geomean                                   3.042m         16.01µ        -99.47%                  16.62µ        -99.45%

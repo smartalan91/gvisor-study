@@ -1,0 +1,468 @@
+From 6a097dc2035dffe417e1a76ac208bd5bb025d8d9 Mon Sep 17 00:00:00 2001
+From: Xinsheng Ooi <ooixinsheng@gmail.com>
+Date: Sat, 14 Nov 2026 14:08:15 +0800
+Subject: [PATCH 1/3] pgalloc: wake page loader for demand reads
+
+Async page loading can wait for an unrelated read while new demand has a
+spare reader slot available. Let local asynchronous readers notify the
+loader of I/O progress, and wait on those notifications together with new
+demand instead of blocking in AsyncReader.Wait.
+
+Keep reader submissions and completion draining serialized. Readers that
+do not support completion notifications retain their existing wait path.
+
+Add a two-page demand regression and notification coverage for local and
+FD readers, including vectored reads, short reads, and coalesced wakeups.
+---
+ pkg/aio/aio.go                            | 12 +++
+ pkg/sentry/pgalloc/save_restore.go        | 38 +++++++--
+ pkg/sentry/pgalloc/save_restore_test.go   | 93 +++++++++++++++++++++++
+ pkg/sentry/state/stateio/fdreader.go      |  5 ++
+ pkg/sentry/state/stateio/ioreader.go      | 10 +++
+ pkg/sentry/state/stateio/ioreader_test.go | 74 ++++++++++++++++++
+ pkg/sentry/state/stateio/stateio.go       | 15 ++++
+ 7 files changed, 240 insertions(+), 7 deletions(-)
+
+diff --git a/pkg/aio/aio.go b/pkg/aio/aio.go
+index 383f058..bf7ba24 100644
+--- a/pkg/aio/aio.go
++++ b/pkg/aio/aio.go
+@@ -104,6 +104,7 @@ type GoQueue struct {
+ 	shutdown    chan struct{}
+ 	workers     sync.WaitGroup
+ 	extraProcs  int
++	notify      func()
+ }
+ 
+ // NewGoQueue returns a new GoQueue with the given capacity.
+@@ -169,14 +170,25 @@ func (q *GoQueue) workerMain() {
+ 				c.Result = -int64(e)
+ 			}
+ 			q.completions <- c
++			if q.notify != nil {
++				q.notify()
++			}
+ 		}
+ 	}
+ }
+ 
++// SetCompletionNotifier sets a callback invoked after each completion becomes
++// available. It must be called before adding any requests. The callback may be
++// called concurrently and must not block or call Queue methods.
++func (q *GoQueue) SetCompletionNotifier(notify func()) {
++	q.notify = notify
++}
++
+ // Destroy implements Queue.Destroy.
+ func (q *GoQueue) Destroy() {
+ 	close(q.shutdown)
+ 	q.workers.Wait()
++	q.notify = nil
+ 	if q.extraProcs != 0 {
+ 		gomaxprocs.Add(-q.extraProcs)
+ 	}
+diff --git a/pkg/sentry/pgalloc/save_restore.go b/pkg/sentry/pgalloc/save_restore.go
+index 2dffdc9..9ee1478 100644
+--- a/pkg/sentry/pgalloc/save_restore.go
++++ b/pkg/sentry/pgalloc/save_restore.go
+@@ -1355,8 +1355,8 @@ type AsyncPagesFileLoad struct {
+ 	// no other read is in flight.
+ 	throttled atomicbitops.Bool
+ 
+-	// lfStatus communicates MemoryFile.LoadFrom() state to the async page
+-	// loader goroutine.
++	// lfStatus communicates MemoryFile state, demand, and read completions to
++	// the async page loader goroutine.
+ 	lfStatus syncevent.Waiter
+ 
+ 	// Padding before state used mostly by the async page loader goroutine:
+@@ -1400,6 +1400,10 @@ type AsyncPagesFileLoad struct {
+ 	// ar is the pages file. ar is immutable.
+ 	ar stateio.AsyncReader
+ 
++	// readNotifications is true if ar notifies lfStatus when reads complete.
++	// readNotifications is immutable.
++	readNotifications bool
++
+ 	// maxReadBytes is hostarch.PageRoundDown(ar.MaxReadBytes()), cached to
+ 	// avoid interface method calls and recomputation. maxReadBytes is
+ 	// immutable.
+@@ -1428,6 +1432,7 @@ type AsyncPagesFileLoad struct {
+ const (
+ 	aplLFPending syncevent.Set = 1 << iota
+ 	aplLFDone
++	aplReadCompleted
+ )
+ 
+ type aplFileRange struct {
+@@ -1578,6 +1583,10 @@ func StartAsyncPagesFileLoad(ar stateio.AsyncReader, doneCallback func(error), t
+ 		op.iovecs = make([]unix.Iovec, 0, maxRanges)
+ 	}
+ 	apfl.lfStatus.Init()
++	if ar, ok := ar.(stateio.AsyncReaderWithCompletionNotifier); ok {
++		apfl.readNotifications = true
++		ar.SetCompletionNotifier(func() { apfl.lfStatus.Notify(aplReadCompleted) })
++	}
+ 	go apfl.main()
+ 	return apfl, nil
+ }
+@@ -1643,6 +1652,7 @@ func (amfl *asyncMemoryFileLoad) awaitLoad(fr memmap.FileRange) error {
+ 	defer aplWaiterPool.Put(w)
+ 	w.fr = fr
+ 	w.pending = 0
++	prioritized := false
+ 	amfl.unloaded.MutateRange(fr, func(ulseg aplUnloadedIterator) bool {
+ 		ul := ulseg.ValuePtr()
+ 		ulFR := ulseg.Range()
+@@ -1651,6 +1661,7 @@ func (amfl *asyncMemoryFileLoad) awaitLoad(fr memmap.FileRange) error {
+ 			apfl.bytesWaited += ullen
+ 			if !ul.started {
+ 				apfl.priority.PushBack(aplFileRange{amfl, ulFR})
++				prioritized = true
+ 			}
+ 			if logAwaitedLoads {
+ 				log.Infof("MemoryFile(%p): prioritize %v", amfl.f, ulFR)
+@@ -1670,6 +1681,9 @@ func (amfl *asyncMemoryFileLoad) awaitLoad(fr memmap.FileRange) error {
+ 		apfl.totalWaiters++
+ 	}
+ 	apfl.mu.Unlock()
++	if prioritized {
++		apfl.lfStatus.Notify(aplLFPending)
++	}
+ 	if pending {
+ 		if logAwaitedLoads {
+ 			log.Infof("MemoryFile(%p): awaitLoad goid %d start: %v (%d bytes)", amfl.f, goid.Get(), fr, fr.Length())
+@@ -1951,9 +1965,7 @@ func (apfl *AsyncPagesFileLoad) main() {
+ 
+ 	for {
+ 		// Enqueue as many reads as possible.
+-		if !apfl.canEnqueue() {
+-			panic("main loop invariant failed")
+-		}
++		apfl.lfStatus.Ack(aplLFPending)
+ 		// Prioritize reading pages with waiters.
+ 		apfl.mu.Lock()
+ 		for apfl.canEnqueue() && !apfl.priority.Empty() {
+@@ -2065,7 +2077,7 @@ func (apfl *AsyncPagesFileLoad) main() {
+ 
+ 		if apfl.qavail == maxParallel {
+ 			// We are out of work to do.
+-			ev := apfl.lfStatus.Wait()
++			ev := apfl.lfStatus.WaitFor(aplLFPending | aplLFDone)
+ 			if ev&aplLFPending != 0 {
+ 				// We may have raced with MemoryFile.LoadFrom() inserting into
+ 				// asyncMemoryFileLoad.unloaded.
+@@ -2084,8 +2096,20 @@ func (apfl *AsyncPagesFileLoad) main() {
+ 		}
+ 
+ 		// Wait for any number of reads to complete.
++		minCompletions := 1
++		if apfl.readNotifications {
++			events := aplReadCompleted
++			if apfl.canEnqueue() {
++				events |= aplLFPending
++			}
++			apfl.lfStatus.WaitFor(events)
++			apfl.lfStatus.Ack(aplReadCompleted)
++			// The wakeup may be a new demand rather than a completion.
++			// Nonblocking Wait also permits submitting it on the next loop.
++			minCompletions = 0
++		}
+ 		var err error
+-		completions, err = apfl.ar.Wait(completions[:0], 1 /* minCompletions */)
++		completions, err = apfl.ar.Wait(completions[:0], minCompletions)
+ 		if err != nil {
+ 			log.Warningf("Async page loading failed: stateio.AsyncReader.Wait failed: %v", err)
+ 			apfl.mu.Lock()
+diff --git a/pkg/sentry/pgalloc/save_restore_test.go b/pkg/sentry/pgalloc/save_restore_test.go
+index 47eca96..2ece28d 100644
+--- a/pkg/sentry/pgalloc/save_restore_test.go
++++ b/pkg/sentry/pgalloc/save_restore_test.go
+@@ -24,6 +24,7 @@ import (
+ 	"os"
+ 	"slices"
+ 	"testing"
++	"time"
+ 
+ 	"golang.org/x/sys/unix"
+ 	"gvisor.dev/gvisor/pkg/errors/linuxerr"
+@@ -286,6 +287,98 @@ func TestAsyncSaveToPreservesContents(t *testing.T) {
+ 	}
+ }
+ 
++type firstReadBlocked struct {
++	io.ReaderAt
++	first   chan struct{}
++	started chan struct{}
++	release chan struct{}
++}
++
++func (r *firstReadBlocked) ReadAt(dst []byte, off int64) (int, error) {
++	select {
++	case <-r.first:
++		close(r.started)
++		<-r.release
++	default:
++	}
++	return r.ReaderAt.ReadAt(dst, off)
++}
++
++func TestAsyncLoadDemandWithSpareCapacity(t *testing.T) {
++	f := newSaveTestMemoryFile(t, "", false)
++	fr := allocateSaveTestPages(t, f)
++	pwritePage(t, f, fr, 2, 1)
++	pwritePage(t, f, fr, 3, 2)
++	metadata, pages := saveTestPageFiles(t, f, false)
++	restored := newSaveTestMemoryFile(t, "", false)
++	src := &firstReadBlocked{
++		ReaderAt: bytes.NewReader(pages),
++		first:    make(chan struct{}, 1),
++		started:  make(chan struct{}),
++		release:  make(chan struct{}),
++	}
++	src.first <- struct{}{}
++	reader := stateio.NewIOReader(src, uint64(hostarch.PageSize), 1, 2)
++	loadDone := make(chan error, 1)
++	apfl, err := StartAsyncPagesFileLoad(reader, func(err error) { loadDone <- err }, nil, AsyncPagesFileLoadOpts{Throttled: true})
++	if err != nil {
++		t.Fatal(err)
++	}
++	loaded := false
++	var demandDone chan error
++	t.Cleanup(func() {
++		close(src.release)
++		apfl.MemoryFilesDone()
++		select {
++		case err := <-loadDone:
++			if err != nil {
++				t.Errorf("asynchronous page load: %v", err)
++			}
++		case <-time.After(5 * time.Second):
++			t.Error("asynchronous page loader did not finish")
++		}
++		if demandDone != nil {
++			<-demandDone
++		}
++		if loaded {
++			restored.DecRef(fr)
++		}
++	})
++	if err := restored.LoadFrom(context.Background(), bytes.NewReader(metadata), &LoadOpts{PagesFile: apfl}); err != nil {
++		t.Fatalf("LoadFrom: %v", err)
++	}
++	loaded = true
++	select {
++	case <-src.started:
++	case <-time.After(5 * time.Second):
++		t.Fatal("background read did not start")
++	}
++	// The first page is in flight. Demand the adjacent page after the loader
++	// has passed its priority scan, with no new MemoryFile registration.
++	demand := memmap.FileRange{Start: fr.Start + 3*uint64(hostarch.PageSize), End: fr.Start + 4*uint64(hostarch.PageSize)}
++	demandDone = make(chan error, 1)
++	go func() {
++		defer close(demandDone)
++		_, err := restored.MapInternal(demand, hostarch.Read)
++		demandDone <- err
++	}()
++	select {
++	case err := <-demandDone:
++		if err != nil {
++			t.Fatalf("MapInternal: %v", err)
++		}
++	case <-time.After(5 * time.Second):
++		t.Fatal("demand load waited for an unrelated read with a reader slot available")
++	}
++	want := make([]byte, hostarch.PageSize)
++	want[17] = 2
++	restored.forEachMappingSlice(demand, func(bs []byte) {
++		if !bytes.Equal(bs, want) {
++			t.Fatal("restored page contents differ")
++		}
++	})
++}
++
+ // TestSaveToExitAfterSaving checks that SaveTo leaves zero pages that are
+ // committed on the host in place only if the sentry exits after saving.
+ func TestSaveToExitAfterSaving(t *testing.T) {
+diff --git a/pkg/sentry/state/stateio/fdreader.go b/pkg/sentry/state/stateio/fdreader.go
+index 4f27842..ab4cc0e 100644
+--- a/pkg/sentry/state/stateio/fdreader.go
++++ b/pkg/sentry/state/stateio/fdreader.go
+@@ -96,6 +96,11 @@ func (r *FDReader) MaxParallel() int {
+ 	return len(r.inflight)
+ }
+ 
++// SetCompletionNotifier implements AsyncReaderWithCompletionNotifier.SetCompletionNotifier.
++func (r *FDReader) SetCompletionNotifier(notify func()) {
++	r.q.SetCompletionNotifier(notify)
++}
++
+ // AddRead implements AsyncReader.AddRead.
+ func (r *FDReader) AddRead(id int, off int64, _ DestinationFile, _ memmap.FileRange, dstMap []byte) {
+ 	aio.Read(r.q, uint64(id), r.fd, off, dstMap)
+diff --git a/pkg/sentry/state/stateio/ioreader.go b/pkg/sentry/state/stateio/ioreader.go
+index b407e7e..06016a4 100644
+--- a/pkg/sentry/state/stateio/ioreader.go
++++ b/pkg/sentry/state/stateio/ioreader.go
+@@ -34,6 +34,7 @@ type IOReader struct {
+ 	cmps         chan Completion
+ 	shutdown     chan struct{}
+ 	workers      sync.WaitGroup
++	notify       func()
+ }
+ 
+ type ioReaderSubmission struct {
+@@ -78,6 +79,7 @@ func NewIOReader(src io.ReaderAt, maxReadBytes uint64, maxRanges, maxParallel in
+ func (r *IOReader) Close() error {
+ 	close(r.shutdown)
+ 	r.workers.Wait()
++	r.notify = nil
+ 	if c, ok := r.src.(io.Closer); ok {
+ 		return c.Close()
+ 	}
+@@ -99,6 +101,11 @@ func (r *IOReader) MaxParallel() int {
+ 	return cap(r.subs)
+ }
+ 
++// SetCompletionNotifier implements AsyncReaderWithCompletionNotifier.SetCompletionNotifier.
++func (r *IOReader) SetCompletionNotifier(notify func()) {
++	r.notify = notify
++}
++
+ // AddRead implements AsyncReader.AddRead.
+ func (r *IOReader) AddRead(id int, off int64, _ DestinationFile, _ memmap.FileRange, dstMap []byte) {
+ 	r.subs <- ioReaderSubmission{
+@@ -145,6 +152,9 @@ func (r *IOReader) workerMain() {
+ 				N:   done,
+ 				Err: doneErr,
+ 			}
++			if r.notify != nil {
++				r.notify()
++			}
+ 		}
+ 	}
+ }
+diff --git a/pkg/sentry/state/stateio/ioreader_test.go b/pkg/sentry/state/stateio/ioreader_test.go
+index 3d70a93..a9b6d03 100644
+--- a/pkg/sentry/state/stateio/ioreader_test.go
++++ b/pkg/sentry/state/stateio/ioreader_test.go
+@@ -16,15 +16,89 @@ package stateio
+ 
+ import (
+ 	"bytes"
++	"fmt"
+ 	"io"
+ 	"math/bits"
++	"os"
+ 	"testing"
++	"time"
+ 
+ 	"golang.org/x/sys/unix"
+ 	"gvisor.dev/gvisor/pkg/rand"
+ 	"gvisor.dev/gvisor/pkg/sentry/memmap"
+ )
+ 
++func TestReaderCompletionNotifier(t *testing.T) {
++	data := []byte("checkpoint contents")
++	for _, kind := range []string{"io", "fd"} {
++		for _, vectored := range []bool{false, true} {
++			for _, size := range []int{len(data), len(data) + 8} {
++				t.Run(fmt.Sprintf("%s/vectored=%t/size=%d", kind, vectored, size), func(t *testing.T) {
++					var r AsyncReaderWithCompletionNotifier
++					if kind == "io" {
++						r = NewIOReader(bytes.NewReader(data), 4096, 2, 2)
++					} else {
++						f, err := os.CreateTemp(t.TempDir(), "pages")
++						if err != nil {
++							t.Fatal(err)
++						}
++						defer f.Close()
++						if _, err := f.Write(data); err != nil {
++							t.Fatal(err)
++						}
++						fd, err := unix.Dup(int(f.Fd()))
++						if err != nil {
++							t.Fatal(err)
++						}
++						r = NewFDReader(int32(fd), 4096, 2, 2)
++					}
++					defer r.Close()
++					ready := make(chan struct{}, 1)
++					r.SetCompletionNotifier(func() {
++						select {
++						case ready <- struct{}{}:
++						default:
++						}
++					})
++					for range 32 {
++						bufs := [][]byte{make([]byte, size), make([]byte, size)}
++						for id, buf := range bufs {
++							if vectored {
++								iovecs := []unix.Iovec{{Base: &buf[0], Len: 8}, {Base: &buf[8], Len: uint64(size - 8)}}
++								r.AddReadv(id, 0, uint64(size), nil, nil, iovecs)
++							} else {
++								r.AddRead(id, 0, nil, memmap.FileRange{}, buf)
++							}
++						}
++						var cs []Completion
++						for len(cs) < len(bufs) {
++							select {
++							case <-ready:
++							case <-time.After(5 * time.Second):
++								t.Fatal("completion notification did not arrive")
++							}
++							var err error
++							cs, err = r.Wait(cs, 0)
++							if err != nil {
++								t.Fatal(err)
++							}
++						}
++						for _, c := range cs {
++							var wantErr error
++							if size > len(data) {
++								wantErr = io.EOF
++							}
++							if c.N != uint64(len(data)) || c.Err != wantErr || !bytes.Equal(bufs[c.ID][:len(data)], data) {
++								t.Fatalf("completion %+v or contents differ; want %d bytes, %v", c, len(data), wantErr)
++							}
++						}
++					}
++				})
++			}
++		}
++	}
++}
++
+ func TestIOReaderRead(t *testing.T) {
+ 	// Create random data.
+ 	const chunkSize = 4096
+diff --git a/pkg/sentry/state/stateio/stateio.go b/pkg/sentry/state/stateio/stateio.go
+index fd3c480..d152189 100644
+--- a/pkg/sentry/state/stateio/stateio.go
++++ b/pkg/sentry/state/stateio/stateio.go
+@@ -123,6 +123,21 @@ type AsyncReader interface {
+ 	Wait(cs []Completion, minCompletions int) ([]Completion, error)
+ }
+ 
++// AsyncReaderWithCompletionNotifier is an AsyncReader that can notify callers
++// of I/O progress without blocking in Wait. Enqueued reads must begin without
++// a call to Wait.
++type AsyncReaderWithCompletionNotifier interface {
++	AsyncReader
++
++	// SetCompletionNotifier sets a callback invoked when Wait(cs, 0) may make
++	// progress. It must be called before AddRead, AddReadv, or Wait.
++	// The callback may be called concurrently and must not block or call
++	// AsyncReader methods. Notifications may be spurious or coalesced; callers
++	// must drain completions with Wait(cs, 0). The callback must remain valid
++	// until Close returns.
++	SetCompletionNotifier(notify func())
++}
++
+ // AsyncWriter represents a file supporting asynchronous sequential writes.
+ //
+ // MaxWriteBytes, MaxRanges, MaxParallel, and NeedRegisterSourceFD may be
+-- 
+2.54.0 (Apple Git-157)
+
