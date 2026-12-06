@@ -1,5 +1,29 @@
 # gVisor 執行 AI agent 的 Python 工具
 
+## 研究架構
+
+本子題用同一份合成銷售資料與固定工具，研究 AI agent 從呼叫工具、重用環境到容器回收後接續任務的過程。LLM 在容器外選擇工具，控制程式核對工具名稱並分派給 gVisor。需要跨容器接續時，控制程式只掛載該 session 的業務資料目錄。正式量測使用固定呼叫序列，模型走同一條工具路徑做獨立 demo。
+
+```mermaid
+flowchart LR
+    U[使用者的銷售分析任務] --> M[本機 LLM 選擇工具]
+    M --> R[控制程式驗證並分派工具]
+    F[固定呼叫序列] --> R
+    R --> G[gVisor systrap 容器]
+    G --> A[分析 CSV 並寫入 JSON]
+    A --> S[該 session 的 JSON]
+    S --> B[原容器或重建容器讀回 JSON]
+    B --> O[營收最高的地區]
+```
+
+| 研究問題 | 實驗證據 |
+|---|---|
+| 一次 Python 工具的成本與限制是什麼？ | [首輪效能與權限比較](results/2026-12-06-round1/summary.md) |
+| 同一環境重用能省下什麼？ | [容器與 Python 的重用對照](results/2026-12-06-session-reuse/summary.md) |
+| 短空檔中保留環境要用多少記憶體？多人同時請求時呢？ | [單 session 取捨](results/2026-12-06-idle-tradeoff/summary.md)、[1／4／8 session 併發](results/2026-12-06-concurrent-verified/summary.md) |
+| 何時回收？ | [2 秒與 8 秒空檔的回收策略](results/2026-12-06-idle-timeout-policy/summary.md) |
+| 回收後如何接續多步任務？ | [兩步任務接續比較和本機 LLM 工具 demo](results/2026-12-06-stateful-agent/summary.md) |
+
 本子題研究固定 Python 工具在 runc 與 gVisor 下的正確性、效能與權限邊界。情境是 agent 為使用者分析 CSV：LLM 產生程式，runner 執行程式，再把 stdout、stderr 與結果送回 agent。正式量測使用保存的固定程式與合成資料，不呼叫模型 API。
 
 第一輪已完成：[結果報告與圖表](results/2026-12-06-round1/summary.md)。300/300 筆正式任務通過正確性檢查，完整任務中位數為 runc 3.093 s、systrap 3.643 s、KVM 3.809 s；本機條件與限制見報告，不推廣為所有 agent 的效能。
@@ -134,3 +158,19 @@ python ai-llm/run/report_timeout_policy.py ai-llm/results/idle-timeout-new
 ```
 
 [第五輪報告與原始資料](results/2026-12-06-idle-timeout-policy/summary.md) · [投影片用策略比較圖](results/2026-12-06-idle-timeout-policy/idle_timeout_policy.png)
+
+## 實驗 G：回收容器後接續工作
+
+交錯執行兩個 session。各自先從固定 CSV 分析出所負責地區的營收並寫成 JSON，8 秒後另一個工具讀取 JSON、找營收最高的地區。對照保留原容器、回收並丟失容器內的中間結果、回收並在新容器掛回該 session 的 JSON。每種策略 6 批，回收組在第 4 秒開始關閉，第二步回覆包含重新建立容器的成本。驗證答案、容器 ID、JSON 雜湊和錯誤的 session 識別。
+
+獨立 demo 使用 [Qwen2.5-0.5B-Instruct GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) 和 [llama.cpp b12977](https://github.com/ggml-org/llama.cpp/releases/tag/b12977)，重現模型選擇兩個工具、舊容器退出與新容器從 JSON 接續。實測固定工具的延遲不含模型推論。模型用限制文法從兩個工具名稱選擇，主機端驗證後才執行。保存的是業務 JSON，程序本身會重新啟動。
+
+```powershell
+# 初次要跑本機模型 demo 時，先在有網路的 WSL 中驗證並下載上游套件及權重。
+# 如 repo 不在這個位置，將路徑改成 wslpath 對應的專案路徑。
+wsl -d Ubuntu -u root -- bash /mnt/c/Users/annys/Project/gvisor-study/ai-llm/run/setup_local_model.sh
+.\ai-llm\run\measure_session_wsl.ps1 -Name stateful-agent-new -Experiment stateful_agent -Blocks 6
+python ai-llm/run/report_stateful.py ai-llm/results/stateful-agent-new
+```
+
+上述操作沿用之前的實驗 image。模型套件及權重存在 Linux 專用目錄，Git 只保留重現腳本及結果。PPT 可用回收策略說明延遲與記憶體的取捨，再用兩步任務的成功率與 demo 說明回收後如何接續。

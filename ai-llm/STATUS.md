@@ -42,6 +42,10 @@ PSS 量的是 WSL2 Ubuntu 端單一容器的 shim 與後代程序；0 代表該�
 
 第五輪完成 **閒置回收期限**對照，固定 4 個 systrap session、2 秒和 8 秒兩種空檔，比較持續保留、4 秒期限、立即釋放。正式 36 批共 288 次回答皆正確。在 2 秒空檔中，第二波整批完成時間中位數依序為 **126.1／135.0／3082.5 ms**，4 秒期限組 6/6 批沿用原容器和 Python。在 8 秒空檔中，對應 **120.7／3186.5／3183.6 ms**。第 6.25 秒只剩持續保留組有受測容器程序 PSS（**449.8 MiB**），另外兩組的舊容器程序樹均已退出。這是固定空檔的策略驗證，未估計真實流量下的最佳期限。見[第五輪報告](results/2026-12-06-idle-timeout-policy/summary.md)與[策略比較圖](results/2026-12-06-idle-timeout-policy/idle_timeout_policy.png)。
 
+第六輪完成跨容器接續對照。固定 systrap、兩個不同 session、8 秒空檔及 4 秒後回收。18 批共 36 個兩步任務中，保留原容器 **12/12** 成功（第二步中位數 **613.8 ms**），重建且沒有保存 JSON **0/12**（全部正確回報資料缺失），重建並掛回 session JSON **12/12** 成功（**1482.3 ms**，包含新建容器與 docker exec）。保存組的 JSON 為 133 bytes，重建後讀取的檔案雜湊一致，帶其他 session 識別的請求均被應用程式拒絕。來源：[第六輪報告](results/2026-12-06-stateful-agent/summary.md)與[成功率和回覆時間圖](results/2026-12-06-stateful-agent/stateful_agent.png)。
+
+另完成**本機 Qwen 工具 demo**：模型在容器外，依序選擇 `summarize_csv` 和 `rank_regions`。原容器退出後，由不同的容器 ID 讀取同一份 JSON，得到正確地區與營收。這是一個限定兩個工具的路由示範，模型推論時間獨立記錄。來源：[原始模型與工具紀錄](results/2026-12-06-stateful-agent/local_model_demo.json)。
+
 ## 進行中
 
 - 本輪實驗 A（效能與正確性）、B（工具權限）均已完成，執行步驟與限制在 [`README.md`](README.md)。
@@ -66,4 +70,5 @@ PSS 量的是 WSL2 Ubuntu 端單一容器的 shim 與後代程序；0 代表該�
 - 可重跑的 image 定義、[`workload.py`](image/workload.py)、固定資料生成器、[`experiment.py`](run/experiment.py)、量測與報告工具，步驟見 [`README.md`](README.md)。
 - 逐筆 raw 證據、版本、image ID、來源 hash、驗證與還原紀錄皆在正式結果資料夾。
 - roadmap / improvements 可引用第三輪的短空檔記憶體與回覆時間取捨。資料來自一個已跑過 Python 分析工具的 session，不能直接推算多個 session 的部署密度。
+- roadmap 可接第六輪的業務 JSON 接續案例，區分應用資料的保存與整個 sandbox 的 checkpoint/restore。六輪研究問題與架構圖集中於 [README.md](README.md#研究架構)。
 - 建議敘事：roadmap 的隔離原理 → benchmark 的底層成本 → ai-llm 的完整工具任務 → security 的邊界 → improvements 的改進依據。實際順序待全組協調。

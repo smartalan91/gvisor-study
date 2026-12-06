@@ -1,0 +1,27 @@
+{
+  "started_utc": "2026-12-06T07:33:15.344618+00:00",
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "image": "sha256:874483739f097a67de8315e4239a379210092ab3b3bc53d07be22a5ccee4e70a",
+  "runtime": [
+    "--platform=systrap"
+  ],
+  "ttl_s": 4,
+  "gap_s": 8,
+  "docker_version": "29.1.3",
+  "runsc_version": "runsc version release-20261130.0\nspec: 1.2.1",
+  "blocks": 6,
+  "initial_order": [
+    "lose-state",
+    "keep",
+    "save-state"
+  ],
+  "base_commit": "e31dd6daefccdf2db776b20b4da04a3be72b424b",
+  "source_sha256": {
+    "run/stateful_agent.py": "e67ec83bc2a687a24668767f30e70af6c0012fc10f33efbc19e3722ca44957ed",
+    "image/workload.py": "b5c2176df11847e3255580d4ae91aa082ce8f7a7b957af8d7a75df7602ba5e67",
+    "run/experiment.py": "9bcb70ee97ba0207741cb8b569b6eccf5a1ff5549977ee9faf425608cb56df45",
+    "run/session_reuse.py": "e3f88645a5600dbec5cf4dcccd5215ad8c0c2978801368033d0d9c58f77b040a",
+    "run/state_tools.py": "e1c6bba9946e00a8bbed53633a5b5b2f55d7e22324da23115c5caac73a3e1006",
+    "run/local_model_demo.py": "9449f8c21f3028c4c79aa53b43d593d793cd916ccb962d4ee6837b072d046caa"
+  }
+}
