@@ -1,0 +1,44 @@
+{
+  "keep": {
+    "completed_sessions": 12,
+    "trials": 12,
+    "state_bytes": {
+      "median": 133.0,
+      "min": 133,
+      "max": 133
+    },
+    "response_ms": {
+      "median": 613.8490330000224,
+      "min": 530.9954619999928,
+      "max": 719.9549019999836
+    }
+  },
+  "lose-state": {
+    "completed_sessions": 0,
+    "trials": 12,
+    "state_bytes": {
+      "median": 133.0,
+      "min": 133,
+      "max": 133
+    },
+    "response_ms": {
+      "median": 1398.190416000034,
+      "min": 1125.266984999996,
+      "max": 1692.4366629999952
+    }
+  },
+  "save-state": {
+    "completed_sessions": 12,
+    "trials": 12,
+    "state_bytes": {
+      "median": 133.0,
+      "min": 133,
+      "max": 133
+    },
+    "response_ms": {
+      "median": 1482.2791524999843,
+      "min": 1237.0491930000044,
+      "max": 1576.9473129999483
+    }
+  }
+}

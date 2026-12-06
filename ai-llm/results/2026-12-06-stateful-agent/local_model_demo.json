@@ -1,0 +1,36 @@
+{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+  "engine": "llama.cpp b12977",
+  "model_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+  "system": "You are a tool router. Output only one exact tool name. Tools: summarize_csv reads the sales data and saves a report; rank_regions reads an already saved report and returns the highest revenue region. First create the report when missing. When a report is already saved, rank it.",
+  "task": "Analyze the sales CSV and tell me which region in portfolio zero has the highest revenue.",
+  "steps": [
+    {
+      "tool": "summarize_csv",
+      "raw_stdout": "summarize_csv [end of text]\n\n\n",
+      "input_status": "There is no report yet.",
+      "model_call_s": 2.50854339,
+      "container_id": "87ded721d451d45c64ca1affc293f44408fad600838aaeb0c29ff0f1c3edc536",
+      "result": {
+        "status": "saved",
+        "bytes": 133,
+        "sha256": "d32260609ff6c9999368b3ff141571dd663aa352f4a985853825653a14f98b1c"
+      }
+    },
+    {
+      "tool": "rank_regions",
+      "raw_stdout": "rank_regions [end of text]\n\n\n",
+      "input_status": "The summarize_csv tool returned status saved. The report is available.",
+      "model_call_s": 2.4679273660000263,
+      "container_id": "806570b91ceda6280d871b394ed717d0479c71bdbb701d740675b4730d18b23a",
+      "result": {
+        "status": "ok",
+        "region": 2,
+        "revenue_cents": 54960392,
+        "sha256": "d32260609ff6c9999368b3ff141571dd663aa352f4a985853825653a14f98b1c"
+      }
+    }
+  ],
+  "first_container_removed": true,
+  "passed": true
+}

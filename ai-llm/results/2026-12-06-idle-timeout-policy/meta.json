@@ -1,0 +1,83 @@
+{
+  "started_utc": "2026-12-06T07:11:05.831779+00:00",
+  "kernel": "6.18.58.1-microsoft-standard-WSL2",
+  "image": "sha256:874483739f097a67de8315e4239a379210092ab3b3bc53d07be22a5ccee4e70a",
+  "runtime": "runsc",
+  "runtime_args": [
+    "--platform=systrap"
+  ],
+  "gaps_s": [
+    2,
+    8
+  ],
+  "ttl_s": 4,
+  "sessions": 4,
+  "blocks": 6,
+  "samples_s": {
+    "2": [
+      1.25
+    ],
+    "8": [
+      1.25,
+      6.25
+    ]
+  },
+  "seed": 20261206,
+  "base_order": [
+    [
+      8,
+      "release"
+    ],
+    [
+      2,
+      "timeout"
+    ],
+    [
+      8,
+      "keep"
+    ],
+    [
+      2,
+      "release"
+    ],
+    [
+      2,
+      "keep"
+    ],
+    [
+      8,
+      "timeout"
+    ]
+  ],
+  "limits_per_container": [
+    "--cpus",
+    "2",
+    "--memory",
+    "2g",
+    "--memory-swap",
+    "2g",
+    "--pids-limit",
+    "64",
+    "--cap-drop",
+    "ALL",
+    "--security-opt",
+    "no-new-privileges",
+    "--read-only",
+    "--tmpfs",
+    "/tmp:rw,noexec,nosuid,size=128m"
+  ],
+  "docker_version": "29.1.3",
+  "linux_cpus": 16,
+  "runsc_version": "runsc version release-20261130.0\nspec: 1.2.1",
+  "source_commit": "b1c72ffaa71086e2c1f9aeec82c9d5796d03f54b",
+  "source_sha256": {
+    "ai-llm/run/idle_timeout_policy.py": "0b04d8912e024205d7e156eab2d1a017fec91c2df12dbf79313744343939549f",
+    "ai-llm/image/workload.py": "b5c2176df11847e3255580d4ae91aa082ce8f7a7b957af8d7a75df7602ba5e67",
+    "benchmark/run/bench.py": "184026a0a1fe0ebd902afdfa66d1d85e95de98753ced0fb5ddad3b4d222d7f89",
+    "ai-llm/run/experiment.py": "9bcb70ee97ba0207741cb8b569b6eccf5a1ff5549977ee9faf425608cb56df45",
+    "ai-llm/run/session_reuse.py": "e3f88645a5600dbec5cf4dcccd5215ad8c0c2978801368033d0d9c58f77b040a",
+    "ai-llm/run/session_worker.py": "680aa669a4959c883f6cb5e21f9704eefe93c00cab0da729a6046e3b4733370f",
+    "ai-llm/run/idle_tradeoff.py": "f94fc0bdf5a99e197bf799977905ce765ced7cd34d1af819d1051e96f1bfa48d",
+    "ai-llm/run/concurrent_sessions.py": "4d156b3bbf2a3afe0e58d25f9bb0907f8baff9d8e719670e959d5003e19ee6a8"
+  }
+}
