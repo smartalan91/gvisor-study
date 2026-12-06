@@ -38,7 +38,7 @@ Young et al.（HotCloud '19）的數字已對照論文原文，整理在 `README
 
 ## 進行中
 
-- 12/8 報告：三張英文投影片在 [`presentation/slides/benchmark-slides.pptx`](presentation/slides/benchmark-slides.pptx)，版面照全組的簡報，講稿與數字來源在 [`presentation/2026-12-08.md`](presentation/2026-12-08.md)。負責組員尚未審閱，也還沒匯入全組的簡報。
+- 12/8 報告：四張英文投影片在 [`presentation/slides/benchmark-slides.pptx`](presentation/slides/benchmark-slides.pptx)，版面照全組的簡報，講稿與數字來源在 [`presentation/2026-12-08.md`](presentation/2026-12-08.md)。負責組員尚未審閱，也還沒匯入全組的簡報。
 - 完整的設定對照：platform、syscall patching、directfs、rootfs overlay、網路模式（預計 2026-12-20 完成）。
 - Host system call 統計：gVisor 實際對 host kernel 發出哪些 system call（預計 2026-12-20 完成）。`security/` 已回覆不做全體統計，由我們量；會參考他們的 `security/experiments/host_trace/run_trace.sh`。
 
@@ -50,7 +50,7 @@ Young et al.（HotCloud '19）的數字已對照論文原文，整理在 `README
 ## 可以提供給其他子題
 
 - 圖（中文）：`benchmark/results/2026-12-03-round1/figures/`。`01_overview.png` 是所有指標相對於 runc 的倍數，`02` 到 `06` 是分項的長條圖，`slide_` 開頭的兩張是精簡過的版本。
-- 圖（英文，給投影片用）：`benchmark/presentation/slides/` 的 `cost_table.png`、`syscall_patching.png`、`directfs.png`。
+- 圖（英文，給投影片用）：`benchmark/presentation/slides/`。`cost_table.png` 是八列的成本倍數表，`startup.png`、`idle_memory.png`、`syscall_patching.png`、`directfs.png` 是長條圖。
 - 圖的配色在 2026-12-07 改成和 `ai-llm/` 的圖一致：runc 藍、gVisor systrap 綠、gVisor KVM 橘，Kata 是紫色。數字沒有變。
 - 引用閒置記憶體時，建議用差值：每個 gVisor sandbox 比 runc 多約 44 MiB（55.6 對 11.9 MiB）。「不含 shim 是 runc 的 47 倍」在算術上沒錯，但分母是一個只跑 `sleep` 的容器（0.96 MiB），倍數會隨容器裡跑什麼而變。
 - 原始資料：同一個資料夾的 `records.jsonl`（每一筆量測）與 `raw/`（每個容器的原始輸出）。

@@ -5,7 +5,7 @@
 
 Reads ../results/2026-12-03-round1/records.jsonl and
 ../results/2026-12-03-ablation-probe/output.txt. Writes the charts to slides/*.png
-and three slides, laid out like the group's deck and with the speaker notes, to
+and four slides, laid out like the group's deck and with the speaker notes, to
 slides/benchmark-slides.pptx. Needs matplotlib and python-pptx.
 """
 import argparse
@@ -133,13 +133,15 @@ def tint(colour, share=0.45):
     return "#" + "".join(f"{round(c * share + 255 * (1 - share)):02x}" for c in rgb)
 
 
-def switch_chart(path, rows):
-    """Three bars: runc, gVisor as shipped, gVisor with one feature switched off.
+def bar_chart(path, rows, unit, pitch, gutter, label_room, emphasise=False):
+    """Horizontal bars with the value written at the end of each.
 
-    rows: (label, colour, samples in ns). Bars are medians; the first row is the baseline
-    for the ratios. The spread between runs is too small to draw at this size.
+    rows: (label, colour, samples). Bars are medians; the first row is the baseline for
+    the ratios. The spread between runs is too small to draw at this size. Lengths are
+    in inches: `pitch` between bars, `gutter` for the names, `label_room` for the values.
+    The figure is drawn 3.7 in wide and shown 4.3 in wide, so 11 pt reads as 13 pt.
     """
-    width, pitch, gutter, label_room = 4.3, 0.5, 1.5, 1.12   # inches
+    width = 3.7
     height = pitch * len(rows) + 0.1
     plot_w, plot_h = width - gutter - 0.05, pitch * len(rows)
     fig = plt.figure(figsize=(width, height), dpi=DPI, facecolor=SURFACE)
@@ -150,18 +152,19 @@ def switch_chart(path, rows):
     ax.set_xlim(0, xmax)
     ax.set_ylim(len(rows) - 0.5, -0.5)
     x_per_in, y_per_in = xmax / plot_w, len(rows) / plot_h
-    half = 0.24 * y_per_in / 2                     # bar thickness 0.24 in
+    half = 0.26 * y_per_in / 2                     # bar thickness 0.26 in
     rx, ry = 0.05 * x_per_in, 0.05 * y_per_in      # corner radius
     for row, ((_, colour, _), median) in enumerate(zip(rows, medians)):
         ax.add_patch(PathPatch(plot.rounded_bar(median, row - half, row + half, rx, ry),
                                facecolor=colour, edgecolor="none"))
-        label = plot.fmt(median, "ns")
+        label = plot.fmt(median, unit)
         if row:
             label += f"  ({plot.times(median / medians[0])})"
         ax.annotate(label, xy=(median, row), xytext=(6, 0), textcoords="offset points",
-                    va="center", fontsize=10, color=INK,
-                    fontweight="bold" if row else "normal")
-    ax.set_yticks(range(len(rows)), [label for label, _, _ in rows], fontsize=10, color=INK)
+                    va="center", fontsize=11, color=INK,
+                    fontweight="bold" if row and emphasise else "normal")
+    ax.set_yticks(range(len(rows)), [label for label, _, _ in rows], fontsize=11, color=INK,
+                  linespacing=1.15)
     ax.tick_params(left=False, bottom=False, labelbottom=False, pad=6)
     for side in ("top", "right", "bottom"):
         ax.spines[side].set_visible(False)
@@ -173,57 +176,48 @@ def switch_chart(path, rows):
 
 # --------------------------------------------------------------------------- slides
 
-# Taken from the group's deck: 16:9, Instrument Sans, pale blue page, white cards,
-# pale yellow for emphasis.
-PAGE, CARD, MARK = "E8F0FE", "FEFEFE", "FFFFBE"
+# Taken from the group's deck: 16:9, Instrument Sans, pale blue page, white cards.
+PAGE, CARD = "E8F0FE", "FEFEFE"
 TEXT, TEXT2 = "202124", "5A5A5A"
 FONT = "Instrument Sans"
 
 
-def rgb(hex6):
-    return RGBColor.from_string(hex6.lstrip("#").upper())
+def rgb(colour):
+    """An RGBColor from '#rrggbb', 'RRGGBB' or a matplotlib RGBA tuple."""
+    if not isinstance(colour, str):
+        colour = "".join(f"{round(c * 255):02x}" for c in colour[:3])
+    return RGBColor.from_string(colour.lstrip("#").upper())
 
 
-def card(slide, x, y, w, h, fill=CARD, radius=0.12):
-    shape = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(y),
-                                   Inches(w), Inches(h))
-    shape.adjustments[0] = min(0.5, radius / min(w, h))
-    shape.fill.solid()
-    shape.fill.fore_color.rgb = rgb(fill)
-    shape.line.fill.background()
-    shape.shadow.inherit = False
-    return shape
-
-
-def dot(slide, x, y, size, colour):
-    shape = slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(x), Inches(y), Inches(size), Inches(size))
-    shape.fill.solid()
-    shape.fill.fore_color.rgb = rgb(colour)
-    shape.line.fill.background()
-    shape.shadow.inherit = False
+def block(slide, x, y, w, h, fill=CARD, radius=0.12, shape=MSO_SHAPE.ROUNDED_RECTANGLE):
+    item = slide.shapes.add_shape(shape, Inches(x), Inches(y), Inches(w), Inches(h))
+    if shape == MSO_SHAPE.ROUNDED_RECTANGLE:
+        item.adjustments[0] = min(0.5, radius / min(w, h))
+    item.fill.solid()
+    item.fill.fore_color.rgb = rgb(fill)
+    item.line.fill.background()
+    item.shadow.inherit = False
+    return item
 
 
 def text(slide, x, y, w, h, paragraphs, size=12, colour=TEXT, bold=False, align=PP_ALIGN.LEFT,
          anchor=MSO_ANCHOR.TOP, spacing=1.1):
-    """A text box. paragraphs: a string, or a list of strings or of lists of (text, bold) runs."""
+    """A text box holding one paragraph per string."""
     box = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     frame = box.text_frame
     frame.word_wrap = True
     frame.vertical_anchor = anchor
     frame.margin_left = frame.margin_right = frame.margin_top = frame.margin_bottom = 0
-    if isinstance(paragraphs, str):
-        paragraphs = [paragraphs]
-    for index, runs in enumerate(paragraphs):
+    for index, line in enumerate([paragraphs] if isinstance(paragraphs, str) else paragraphs):
         para = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
         para.alignment = align
         para.line_spacing = spacing
-        for run_text, run_bold in ([(runs, bold)] if isinstance(runs, str) else runs):
-            run = para.add_run()
-            run.text = run_text
-            run.font.name = FONT
-            run.font.size = Pt(size)
-            run.font.bold = run_bold
-            run.font.color.rgb = rgb(colour)
+        run = para.add_run()
+        run.text = line
+        run.font.name = FONT
+        run.font.size = Pt(size)
+        run.font.bold = bold
+        run.font.color.rgb = rgb(colour)
     return box
 
 
@@ -237,89 +231,96 @@ def new_slide(deck, title, notes):
     return slide
 
 
-def slide_setup(deck):
+def slide_runtimes(deck):
     slide = new_slide(deck, "What does gVisor's isolation cost?", NOTES[0])
+    text(slide, 0.45, 0.92, 9.1, 0.3,
+         "The best-known numbers are from 2019. gVisor has changed since, so we measured again.",
+         size=13, colour=TEXT2)
 
-    card(slide, 0.4, 1.0, 5.75, 3.4)
-    text(slide, 0.62, 1.16, 5.3, 0.3, "Same image, four runtimes. Who handles a system call?",
+    block(slide, 0.4, 1.5, 9.2, 3.2)
+    text(slide, 0.7, 1.68, 8.6, 0.3, "Four runtimes, one image. Who handles a system call?",
          size=12, colour=TEXT2)
-    rows = [("runc", "runc", "The host kernel. This is the baseline."),
-            ("runsc", "gVisor systrap", "Sentry, in user space. Calls are trapped with seccomp."),
-            ("runsc-kvm", "gVisor KVM", "Sentry, in user space. Calls are trapped with hardware virtualization."),
-            ("kata", "Kata Containers", "A guest kernel, inside a small VM.")]
+    rows = [("runc", "runc", "The host kernel (our baseline)"),
+            ("runsc", "gVisor systrap", "Sentry, a kernel in user space. Traps calls with seccomp"),
+            ("runsc-kvm", "gVisor KVM", "Sentry. Traps calls with hardware virtualization"),
+            ("kata", "Kata Containers", "A guest kernel, inside a small VM")]
     for index, (key, name, handler) in enumerate(rows):
-        y = 1.7 + index * 0.7
-        dot(slide, 0.64, y + 0.06, 0.14, COLOUR[key])
-        text(slide, 0.9, y, 1.75, 0.3, name, size=14, bold=True)
-        text(slide, 2.65, y + 0.01, 3.35, 0.56, handler, size=12)
+        y = 2.2 + index * 0.6
+        block(slide, 0.72, y + 0.07, 0.16, 0.16, fill=COLOUR[key], shape=MSO_SHAPE.OVAL)
+        text(slide, 1.05, y, 2.3, 0.32, name, size=16, bold=True, anchor=MSO_ANCHOR.MIDDLE)
+        text(slide, 3.45, y, 6.0, 0.32, handler, size=14, anchor=MSO_ANCHOR.MIDDLE)
 
-    card(slide, 6.35, 1.0, 3.25, 1.95)
-    text(slide, 6.55, 1.16, 2.9, 0.3, "Seven things measured", size=12, colour=TEXT2)
-    text(slide, 6.55, 1.52, 1.5, 1.3, ["System calls", "Memory mapping", "File operations", "Network"],
-         size=12, spacing=1.3)
-    text(slide, 8.1, 1.52, 1.4, 1.3, ["CPU", "Startup time", "Idle memory"], size=12, spacing=1.3)
-
-    card(slide, 6.35, 3.1, 3.25, 1.3)
-    text(slide, 6.55, 3.24, 2.9, 0.3, "Setup", size=12, colour=TEXT2)
-    text(slide, 6.55, 3.56, 2.95, 0.8,
-         ["WSL2, Ubuntu 24.04, Docker 29", "runsc release-20261130.0, Kata 4.4.0",
-          "2 CPUs and 2 GiB per container"], size=10.5, spacing=1.2)
-
-    card(slide, 0.4, 4.58, 9.2, 0.62, fill=MARK)
-    text(slide, 0.62, 4.58, 8.8, 0.62,
-         [[("The best-known numbers are from a 2019 paper. ", True),
-           ("gVisor has since changed its default platform and how it reaches files, "
-            "so we measured again: 500 samples, medians of 3 to 20 runs.", False)]],
-         size=12, anchor=MSO_ANCHOR.MIDDLE)
+    text(slide, 0.45, 4.9, 9.1, 0.3,
+         "2 CPUs and 2 GiB per container. 500 samples, medians. WSL2, runsc release-20261130.0, Kata 4.4.0.",
+         size=10.5, colour=TEXT2)
 
 
-def slide_overview(deck):
+COST_ROWS = [  # metric, what the audience reads, what was measured
+    ("cpu_matmul", "Pure compute", "matrix multiply"),
+    ("syscall_getppid", "One system call", "getppid()"),
+    ("files_openclose_bind", "Open a file on the host", "open + close, bind mount"),
+    ("http_keepalive_rps", "Serve web requests", "nginx, keep-alive"),
+]
+COST_COLUMNS = [("runsc", ["gVisor", "systrap"]), ("runsc-kvm", ["gVisor", "KVM"]),
+                ("kata", ["Kata", "Containers"])]
+
+
+def slide_costs(deck, values, units):
     slide = new_slide(deck, "Compute is free; system calls and I/O are not", NOTES[1])
+    block(slide, 0.4, 1.0, 9.2, 3.55)
 
-    card(slide, 0.4, 1.0, 5.95, 4.02)
-    slide.shapes.add_picture(str(OUT / "cost_table.png"), Inches(0.5), Inches(1.04), width=Inches(5.75))
+    cell_w, cell_h, pitch = 1.15, 0.56, 0.66
+    x_cells = [5.8 + i * (cell_w + 0.07) for i in range(len(COST_COLUMNS))]
+    heads = [(4.4, 1.15, "runc", ["runc", "(measured)"], PP_ALIGN.RIGHT)]
+    heads += [(x, cell_w, key, label, PP_ALIGN.CENTER) for x, (key, label) in zip(x_cells, COST_COLUMNS)]
+    for x, w, key, label, align in heads:
+        text(slide, x, 1.14, w, 0.44, label, size=11, align=align, anchor=MSO_ANCHOR.BOTTOM, spacing=1.0)
+        block(slide, x, 1.63, w, 0.035, fill=COLOUR[key], shape=MSO_SHAPE.RECTANGLE)
 
-    points = [("1.0×", 0.85, "Pure compute costs nothing extra, on any runtime."),
-              ("3–19×", 1.15, "gVisor on system calls and I/O. nginx keeps 9–21% of runc's throughput."),
-              ("+44 MiB", 1.4, "gVisor starts as fast as runc and adds 44 MiB. Kata needs 3.4 s and 249 MiB.")]
-    for index, (figure, chip_w, sentence) in enumerate(points):
-        y = 1.0 + index * 1.37
-        card(slide, 6.55, y, 3.05, 1.28)
-        card(slide, 6.72, y + 0.15, chip_w, 0.42, fill=MARK, radius=0.08)
-        text(slide, 6.72, y + 0.15, chip_w, 0.42, figure, size=18, bold=True,
-             align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
-        text(slide, 6.72, y + 0.66, 2.75, 0.56, sentence, size=11)
+    for index, (metric, label, detail) in enumerate(COST_ROWS):
+        y = 1.8 + index * pitch
+        base = statistics.median(values[metric]["runc"])
+        text(slide, 0.7, y + 0.02, 3.6, 0.3, label, size=15)
+        text(slide, 0.7, y + 0.32, 3.6, 0.22, detail, size=10.5, colour=TEXT2)
+        text(slide, 4.4, y, 1.15, cell_h, plot.fmt(base, units[metric]), size=12, colour=TEXT2,
+             align=PP_ALIGN.RIGHT, anchor=MSO_ANCHOR.MIDDLE)
+        for x, (key, _) in zip(x_cells, COST_COLUMNS):
+            factor = plot.cost_factor(metric, statistics.median(values[metric][key]), base)
+            colour = plot.cost_colour(factor)
+            block(slide, x, y, cell_w, cell_h, fill=colour, radius=0.05)
+            text(slide, x, y, cell_w, cell_h, plot.times(factor), size=18, bold=True,
+                 colour=plot.ink_on(colour), align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
 
-    text(slide, 0.45, 5.13, 9.1, 0.3,
-         "Everything ran inside WSL2, so gVisor KVM and Kata use nested virtualization here.",
-         size=10, colour=TEXT2, anchor=MSO_ANCHOR.MIDDLE)
+    text(slide, 0.45, 4.72, 9.1, 0.5,
+         ["Each cell: how many times slower than runc (medians).",
+          "Everything ran inside WSL2, so gVisor KVM and Kata use nested virtualization here."],
+         size=10.5, colour=TEXT2, spacing=1.2)
+
+
+def chart_cards(slide, cards, footer):
+    """Two cards side by side, each a heading, what was measured and one chart; one line below."""
+    for x, (heading, detail, picture) in zip((0.4, 5.1), cards):
+        block(slide, x, 1.0, 4.5, 3.55)
+        text(slide, x + 0.22, 1.16, 4.1, 0.3, heading, size=14, bold=True)
+        text(slide, x + 0.22, 1.5, 4.1, 0.26, detail, size=11, colour=TEXT2)
+        slide.shapes.add_picture(str(OUT / picture), Inches(x + 0.1), Inches(1.95), width=Inches(4.3))
+    text(slide, 0.45, 4.72, 9.1, 0.3, footer, size=10.5, colour=TEXT2)
+
+
+def slide_startup(deck):
+    slide = new_slide(deck, "gVisor starts like a container; Kata starts like a VM", NOTES[2])
+    chart_cards(slide, [
+        ("Start and stop one container", "docker run alpine true", "startup.png"),
+        ("Memory held by an idle container", "host PSS, runtime processes included", "idle_memory.png"),
+    ], "An idle gVisor sandbox holds about 44 MiB more than runc. A Kata VM holds about 237 MiB more.")
 
 
 def slide_mechanisms(deck):
-    slide = new_slide(deck, "Two 2023 changes, checked by switching them off", NOTES[2])
-
-    cards = [
-        (0.4, "systrap patches system call instructions", "Cost of one getppid() call",
-         "syscall_patching.png",
-         "systrap rewrites “mov $N,%eax; syscall” into a jump to the Sentry. "
-         "A call made through syscall() does not match, and also costs 25×."),
-        (5.1, "directfs lets the Sentry open host files itself", "open + close of a file on a bind mount",
-         "directfs.png",
-         "A 2019 paper measured 216× through the Gofer, on bare metal. "
-         "Different hardware and platform, so compare the magnitude only."),
-    ]
-    for x, heading, sub, picture, note in cards:
-        card(slide, x, 1.0, 4.5, 3.5)
-        text(slide, x + 0.2, 1.14, 4.1, 0.3, heading, size=14, bold=True)
-        text(slide, x + 0.2, 1.47, 4.1, 0.26, sub, size=11, colour=TEXT2)
-        slide.shapes.add_picture(str(OUT / picture), Inches(x + 0.1), Inches(1.84), width=Inches(4.3))
-        text(slide, x + 0.2, 3.56, 4.1, 0.85, note, size=10.5, colour=TEXT2)
-
-    card(slide, 0.4, 4.66, 9.2, 0.54, fill=MARK)
-    text(slide, 0.62, 4.66, 8.8, 0.54,
-         [[("Next, by 20 December: ", True),
-           ("the full set of configuration switches, and which host system calls gVisor really makes.",
-            False)]], size=12, anchor=MSO_ANCHOR.MIDDLE)
+    slide = new_slide(deck, "Two 2023 changes, checked by switching them off", NOTES[3])
+    chart_cards(slide, [
+        ("systrap patches system call instructions", "Cost of one getppid() call", "syscall_patching.png"),
+        ("directfs: the Sentry opens host files itself", "Open + close a file on a bind mount", "directfs.png"),
+    ], "Next, by 20 December: the remaining configuration switches, and which host system calls gVisor makes.")
 
 
 NOTES = [
@@ -327,17 +328,21 @@ NOTES = [
     "也改了存取檔案的方式，所以我們在現在的版本上重量。比較四個 runtime，差別在 system call 由誰處理："
     "runc 交給 host kernel，gVisor 交給使用者空間的 Sentry，Kata 交給 VM 裡的 guest kernel。",
 
-    "這張表是各 runtime 相對於 runc 的成本倍數，越紅越慢。第一列是純運算，四個 runtime 一樣快，"
-    "因為運算不經過 Sentry。往下看，只要做 system call 或 I/O，gVisor 就要付出代價："
-    "一次 system call 是 5 到 10 倍，nginx 的吞吐量只剩 runc 的一到兩成。"
-    "最後兩列是 gVisor 的優勢：啟動時間和 runc 一樣，記憶體只多 44 MiB；Kata 要開一台 VM，"
-    "啟動要 3 秒多，記憶體要 249 MiB。這些都是在 WSL2 裡量的，gVisor KVM 和 Kata 是巢狀虛擬化。",
+    "這張表是各 runtime 比 runc 慢幾倍，越紅越慢。第一列是純運算，四個 runtime 一樣快，"
+    "因為運算不經過 Sentry。但只要做 system call 或 I/O，gVisor 就要付出代價："
+    "一次 system call 是 5 到 10 倍，在 host 上開一個檔案是 6 到 19 倍，nginx 的吞吐量只剩 runc 的一到兩成。"
+    "Kata 則相反，system call 很快，碰到 host 的檔案就很慢。"
+    "這些都是在 WSL2 裡量的，gVisor KVM 和 Kata 是巢狀虛擬化。",
 
-    "接著找代價的來源，方法是把 gVisor 的功能關掉再量一次。左邊是 system call："
-    "systrap 會把程式裡固定的一段指令改寫成直接跳進 Sentry，所以預設大約是 runc 的 10 倍；"
+    "啟動和記憶體是 gVisor 的優勢。gVisor 啟動一個容器和 runc 一樣是半秒，閒置時只多佔 44 MiB。"
+    "Kata 要開一台 VM，啟動要 3 秒多，記憶體要 249 MiB。"
+    "所以 sandbox 開得又多又短的時候，這個差距會很明顯。",
+
+    "最後找代價的來源，方法是把 gVisor 的功能關掉再量一次。左邊是 system call："
+    "systrap 會把程式裡固定的一段指令改寫成直接跳進 Sentry，預設是 runc 的 10 倍；"
     "把改寫關掉就變成 25 倍。右邊是開檔：預設是 5.8 倍，把 directfs 關掉變成 109 倍，"
     "2019 年的論文量到的是 216 倍。所以這兩項改進確實有效。"
-    "之後會把其他設定也逐一對照，並統計 gVisor 實際對 host 發出哪些 system call。",
+    "接下來會把其他設定也逐一對照，並統計 gVisor 實際對 host 發出哪些 system call。",
 ]
 
 
@@ -352,29 +357,35 @@ def main():
     values, units = plot.load(ROUND)
     probe = load_probe(PROBE)
 
+    # The full table is not on a slide; it is there for questions and for other sub-topics.
     cost_table(OUT / "cost_table.png", values, units)
+
+    names = [(key, label, colour) for key, label, colour in plot.RUNTIMES]
+    for metric, name in (("startup", "startup.png"), ("mem_idle_total", "idle_memory.png")):
+        bar_chart(OUT / name, [(label, colour, values[metric][key]) for key, label, colour in names],
+                  units[metric], pitch=0.5, gutter=1.25, label_room=1.2)
+
     # runc and gVisor as shipped are the round-1 medians, the same numbers as in the table.
     # The switched-off runs are from the ablation probe (3 runs of 2 s each); its own
     # as-shipped runs agree with round 1 to within 2%.
     gvisor = COLOUR["runsc"]
-    switch_chart(OUT / "syscall_patching.png", [
-        ("runc", COLOUR["runc"], values["syscall_getppid"]["runc"]),
-        ("gVisor, as shipped", gvisor, values["syscall_getppid"]["runsc"]),
-        ("gVisor, patching off", tint(gvisor), probe[("runsc-nopatch", "syscall_getppid")]),
-    ])
-    switch_chart(OUT / "directfs.png", [
-        ("runc", COLOUR["runc"], values["files_openclose_bind"]["runc"]),
-        ("gVisor, as shipped", gvisor, values["files_openclose_bind"]["runsc"]),
-        ("gVisor, directfs off", tint(gvisor), probe[("runsc-nodirectfs", "files_openclose_bind")]),
-    ])
+    for metric, off_runtime, off_label, name in (
+            ("syscall_getppid", "runsc-nopatch", "gVisor\npatching off", "syscall_patching.png"),
+            ("files_openclose_bind", "runsc-nodirectfs", "gVisor\ndirectfs off", "directfs.png")):
+        bar_chart(OUT / name, [
+            ("runc", COLOUR["runc"], values[metric]["runc"]),
+            ("gVisor\nas shipped", gvisor, values[metric]["runsc"]),
+            (off_label, tint(gvisor), probe[(off_runtime, metric)]),
+        ], "ns", pitch=0.66, gutter=1.05, label_room=1.3, emphasise=True)
 
     deck = Presentation()
     deck.slide_width, deck.slide_height = Inches(10), Inches(5.625)
-    slide_setup(deck)
-    slide_overview(deck)
+    slide_runtimes(deck)
+    slide_costs(deck, values, units)
+    slide_startup(deck)
     slide_mechanisms(deck)
     deck.save(OUT / "benchmark-slides.pptx")
-    print(f"wrote 3 charts and benchmark-slides.pptx to {OUT}")
+    print(f"wrote 5 charts and benchmark-slides.pptx to {OUT}")
 
 
 if __name__ == "__main__":
