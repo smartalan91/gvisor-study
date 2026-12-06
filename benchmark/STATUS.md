@@ -1,6 +1,6 @@
 # benchmark 狀態
 
-最後更新：2026-12-03
+最後更新：2026-12-07
 
 ## 可以引用的結論
 
@@ -38,18 +38,21 @@ Young et al.（HotCloud '19）的數字已對照論文原文，整理在 `README
 
 ## 進行中
 
-- 12/8 報告用的投影片內容與講稿：草稿在 [`presentation/2026-12-08.md`](presentation/2026-12-08.md)，負責組員尚未審閱（預計 2026-12-07 定稿）。
+- 12/8 報告：三張英文投影片在 [`presentation/slides/benchmark-slides.pptx`](presentation/slides/benchmark-slides.pptx)，版面照全組的簡報，講稿與數字來源在 [`presentation/2026-12-08.md`](presentation/2026-12-08.md)。負責組員尚未審閱，也還沒匯入全組的簡報。
 - 完整的設定對照：platform、syscall patching、directfs、rootfs overlay、網路模式（預計 2026-12-20 完成）。
-- Host system call 統計：gVisor 實際對 host kernel 發出哪些 system call（預計 2026-12-20 完成）。
+- Host system call 統計：gVisor 實際對 host kernel 發出哪些 system call（預計 2026-12-20 完成）。`security/` 已回覆不做全體統計，由我們量；會參考他們的 `security/experiments/host_trace/run_trace.sh`。
 
 ## 需要其他子題提供
 
-- `security/`：攻防子題會不會量測 attack surface，例如 gVisor 對 host 發出的 system call 種類？會的話我們協調由誰做，避免重複。
-- `ai-llm/`：有沒有希望我們量測的 AI agent sandbox 工作負載，例如 Python 冷啟動加 `pip install`？
+- 全組：報告順序要確認。簡報目錄頁是 roadmap → AI & LLM → benchmark → security → improvements，但 `roadmap/presentation/2026-12-08.md` 的最後一句與 `ai-llm/presentation/2026-12-08.md` 的第一句都假設 benchmark 緊接在 roadmap 之後。兩種順序我們都能配合，見 [`presentation/2026-12-08.md`](presentation/2026-12-08.md) 的「待全組確認」。
+- `security/`、`ai-llm/`：先前的兩個問題都已在你們的 `STATUS.md` 得到回覆，目前沒有其他需求。
 
 ## 可以提供給其他子題
 
-- 圖：`benchmark/results/2026-12-03-round1/figures/`。`01_overview.png` 是所有指標相對於 runc 的倍數，`02` 到 `06` 是分項的長條圖，`slide_` 開頭的兩張是為投影片精簡過的版本。
+- 圖（中文）：`benchmark/results/2026-12-03-round1/figures/`。`01_overview.png` 是所有指標相對於 runc 的倍數，`02` 到 `06` 是分項的長條圖，`slide_` 開頭的兩張是精簡過的版本。
+- 圖（英文，給投影片用）：`benchmark/presentation/slides/` 的 `cost_table.png`、`syscall_patching.png`、`directfs.png`。
+- 圖的配色在 2026-12-07 改成和 `ai-llm/` 的圖一致：runc 藍、gVisor systrap 綠、gVisor KVM 橘，Kata 是紫色。數字沒有變。
+- 引用閒置記憶體時，建議用差值：每個 gVisor sandbox 比 runc 多約 44 MiB（55.6 對 11.9 MiB）。「不含 shim 是 runc 的 47 倍」在算術上沒錯，但分母是一個只跑 `sleep` 的容器（0.96 MiB），倍數會隨容器裡跑什麼而變。
 - 原始資料：同一個資料夾的 `records.jsonl`（每一筆量測）與 `raw/`（每個容器的原始輸出）。
 - `improvements/`：上表與「已驗證的機制」可以當作改進方向的依據。網路（netstack）與小區塊的隨機 I/O 是目前差距最大的兩項；syscall patching 只對特定的指令序列有效。
 - `roadmap/`：directfs 取代經過 Gofer 的檔案存取、systrap 的 syscall patching，這兩項的效果我們都有數字。我們沒有量 ptrace platform。systrap 與 WSL2 衝突的案例可以當作相容性限制的實例。
