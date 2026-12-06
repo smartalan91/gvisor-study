@@ -121,3 +121,16 @@ python ai-llm/run/report_concurrent.py ai-llm/results/concurrent-sessions-new
 每種 session 數與策略各量 6 批。這個短波段用來檢查併發時的延遲與記憶體取捨。長時間持續流量與更高併發仍要各自測試。
 
 [第四輪報告與原始資料](results/2026-12-06-concurrent-verified/summary.md) · [投影片用併發比較圖](results/2026-12-06-concurrent-verified/concurrent_sessions.png)
+
+## 實驗 F：工具 session 的閒置回收期限
+
+使用 4 個獨立的 systrap 容器。各組先執行同一波 CSV 工具請求，從最後一個答案開始等待 2 秒或 8 秒，再一起送出下一波。對照三種策略：保留容器與 Python、空等 4 秒後釋放容器、第一波結束後立即釋放。釋放後在第二波請求抵達才重建容器，新建時間計入第二波回覆。
+
+在空檔第 1.25 秒取樣各容器的主機端程序 PSS，8 秒空檔另外在第 6.25 秒取樣。每個條件 6 批，兩波都核對給定答案。4 秒只是介於兩種固定空檔的測試值，與實際請求分布是否相符需要另外量測。
+
+```powershell
+.\ai-llm\run\measure_session_wsl.ps1 -Name idle-timeout-new -Experiment idle_timeout_policy -Blocks 6
+python ai-llm/run/report_timeout_policy.py ai-llm/results/idle-timeout-new
+```
+
+[第五輪報告與原始資料](results/2026-12-06-idle-timeout-policy/summary.md) · [投影片用策略比較圖](results/2026-12-06-idle-timeout-policy/idle_timeout_policy.png)

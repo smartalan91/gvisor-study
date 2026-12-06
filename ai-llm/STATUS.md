@@ -40,6 +40,8 @@ PSS 量的是 WSL2 Ubuntu 端單一容器的 shim 與後代程序；0 代表該�
 
 第四輪把重用比較擴到 1、4、8 個獨立 systrap session。空檔 5 秒後同批送出工具請求，每條件 6 批，正式 36 批，兩波共 312 次回答均正確。8 個 session 時，只保留容器的第 3 秒合計 PSS 為 **320.0 MiB**，第二波整批完成中位數 **2856.3 ms**。同時保留容器與 Python 時，對應為 **790.8 MiB／190.8 ms**。逐輪配對差中位數是多 **470.6 MiB**、整批少等 **2669.8 ms**。1 個長駐 Python session 的 188.1 MiB 直接乘 8 會得到約 1505 MiB，本機 8 個 session 同時保留時實測為 790.8 MiB。量測範圍為單台 WSL2、短空檔與一波固定 CSV 請求，尚未找出負載飽和點。見[第四輪報告](results/2026-12-06-concurrent-verified/summary.md)與[併發比較圖](results/2026-12-06-concurrent-verified/concurrent_sessions.png)。
 
+第五輪完成 **閒置回收期限**對照，固定 4 個 systrap session、2 秒和 8 秒兩種空檔，比較持續保留、4 秒期限、立即釋放。正式 36 批共 288 次回答皆正確。在 2 秒空檔中，第二波整批完成時間中位數依序為 **126.1／135.0／3082.5 ms**，4 秒期限組 6/6 批沿用原容器和 Python。在 8 秒空檔中，對應 **120.7／3186.5／3183.6 ms**。第 6.25 秒只剩持續保留組有受測容器程序 PSS（**449.8 MiB**），另外兩組的舊容器程序樹均已退出。這是固定空檔的策略驗證，未估計真實流量下的最佳期限。見[第五輪報告](results/2026-12-06-idle-timeout-policy/summary.md)與[策略比較圖](results/2026-12-06-idle-timeout-policy/idle_timeout_policy.png)。
+
 ## 進行中
 
 - 本輪實驗 A（效能與正確性）、B（工具權限）均已完成，執行步驟與限制在 [`README.md`](README.md)。
