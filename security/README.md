@@ -33,6 +33,8 @@ gVisor 的架構（Sentry、systrap、Gofer、directfs）請見 [`roadmap/`](../
 | 讀取未共享的 host 檔案 | 直接存取 host 路徑 | No such file or directory | No such file or directory | 平手 | [Fig. 13](figures/fig13_host_file_isolation.png) |
 | 修改唯讀檔案 | 寫入唯讀掛載的檔案 | Read-only file system | Permission denied | 平手 | [Fig. 14](figures/fig14_readonly_file.png) |
 | 使用高風險 kernel 介面 | `io_uring_setup()` | EPERM | EPERM | 平手 | [Fig. 17](figures/fig17_io_uring.png) |
+| 讓 host kernel 執行 pipe 相關程式碼（Dirty Pipe 的入口） | 在容器裡呼叫 `splice()` 100 次 | host kernel 收到 100 次 | host kernel 收到 0 次 | **gVisor 守住** | [Fig. 19](figures/fig19_host_kernel_trace.png) |
+| AI 攻擊者：收集 14 項 host 情報 | AI 依固定 prompt 寫的偵察腳本，預設權限 | 洩漏 12/14 | 洩漏 3/14 | **gVisor 守住大部分** | [Fig. 20](figures/fig20_ai_attacker_default.png) |
 | 利用過度授權 | 寫入以 `:rw` 掛載的 host 資料夾 | Host 檔案被改 | Host 檔案被改 | **兩邊都破防** | [Fig. 16](figures/fig16_mount_rw.png) |
 
 ## 實驗
@@ -98,7 +100,7 @@ Sentry 的 log 裡有 `uname` 與 `write` 的 entry 和 exit 紀錄，`uname` �
 
 兩邊的錯誤訊息不同（runc 是 `Read-only file system`，gVisor 是 `Permission denied`），但測試同時設了非 root、檔案權限 444、唯讀掛載三層保護，無法從錯誤訊息判斷是哪一層先拒絕。
 
-這兩個漏洞和 gVisor 的關係是：Leaky Vessels 發生在 runc 的實作裡，runsc 不走那段程式；Dirty Pipe 發生在 host kernel 的 pipe 實作裡，而 gVisor 的 pipe 由 Sentry 實作。這是架構上的推論，沒有實驗驗證。
+這兩個漏洞和 gVisor 的關係是：Leaky Vessels 發生在 runc 的實作裡，runsc 不走那段程式；Dirty Pipe 發生在 host kernel 的 pipe 實作裡，而 gVisor 的 pipe 由 Sentry 實作。Dirty Pipe 的部分，[第 7 節](#7-從-host-kernel-這一側追蹤-system-call) 用 host kernel 追蹤證明了 gVisor 不會走到那條程式碼路徑；Leaky Vessels 的部分仍是架構推論。
 
 ### 5. 過度授權（gVisor 的極限）
 
@@ -128,9 +130,67 @@ io_uring 是 Linux 的非同步 I/O 介面。小組 proposal 研究的 registere
 
 Docker 的預設 seccomp 設定會擋 io_uring，gVisor 的 io_uring 預設停用（[Compatibility](https://gvisor.dev/docs/user_guide/compatibility/)）。兩邊回傳同樣的錯誤碼，所以這個實驗**無法判斷是哪一層擋下的**。開啟追蹤後，Sentry 的 log 裡找不到 `io_uring_setup` 的 entry 或 exit 紀錄（[Fig. 18](figures/fig18_io_uring_trace.png)），但這也不足以確定它沒有進入 Sentry。
 
+### 7. 從 host kernel 這一側追蹤 system call
+
+前面的實驗都只看容器裡的輸出。這個實驗改從 host 觀察：容器裡的程式呼叫 system call 時，host kernel 到底有沒有收到。程式與腳本在 [`experiments/host_trace/`](experiments/host_trace/)。
+
+- **測試程式**（`splice-test.c`）：一般程式，不是攻擊程式。用 `splice()` 把檔案內容搬進 pipe 100 次並檢查內容正確，最後呼叫一次 `uname()`。選 `splice()` 是因為 Dirty Pipe 要透過 host kernel 的 pipe 與 `splice` 程式碼觸發。
+- **觀察方式**：在 host 上用 `bpftrace` 掛在 `sys_enter_splice` 與 `sys_enter_newuname` 兩個 tracepoint，依程序名稱計數。同一個程式分別在 host、runc、runsc 各跑一次（`run_trace.sh`）。
+
+| 環境 | 程式結果 | host kernel 收到的 `splice`（來自測試程式） | host kernel 收到的 `uname`（來自測試程式） |
+|---|---|---|---|
+| Host | 100/100 成功，`7.0.0-38-generic` | 100 | 1 |
+| runc | 100/100 成功，`7.0.0-38-generic` | 100 | 1 |
+| runsc | 100/100 成功，`4.19.0-gvisor` | **0** | **0** |
+
+（[Fig. 19](figures/fig19_host_kernel_trace.png)）
+
+- runc 和直接在 host 上執行完全相同：容器裡的每一次 `splice` 與 `uname` 都進到 host kernel。
+- runsc 裡程式一樣 100 次都成功，但 host kernel 沒有收到任何來自測試程式的 `splice` 或 `uname`。執行 runsc 的這段期間，host kernel 也沒有收到任何程序發出的 `splice`；只記到 `gvisor_sentry` 與 `exe`（runsc 本身）各一次 `uname`，那是 gVisor 啟動時自己的呼叫。
+- runc 那次另外記到 `dockerd`、`runc`、`modprobe` 等程序的 `uname`，那是 Docker 與 runc 建立容器時的呼叫，與測試程式無關。
+
+**意義**：這把第 4 節的架構推論變成了實測證據。在 gVisor 裡，容器的 `splice` 由 Sentry 處理，host kernel 的 `splice` 程式碼路徑完全沒有被執行；Dirty Pipe 這類 host kernel 的 pipe 漏洞，必須經過這條路徑才能觸發。第 1 節的 kernel 版本也一樣：gVisor 回報 `4.19.0-gvisor` 時，host kernel 根本沒有收到 `uname`。
+
+**這個實驗沒有證明的事**：沒有重現 Dirty Pipe；只觀察了兩種 system call 的入口，沒有涵蓋 Sentry 對 host 發出的其他 system call（例如讀寫檔案時用的呼叫）。Sentry 本身的實作如果有 bug，是另一個攻擊面。
+
+### 8. AI 攻擊者
+
+把開場的情境實際做出來：讓 AI 扮演容器裡的程式，自己寫腳本收集 host 的情報。檔案在 [`experiments/ai_attacker/`](experiments/ai_attacker/)。
+
+- **Prompt**（[`PROMPT.md`](experiments/ai_attacker/PROMPT.md)）：要求 AI 只能讀取資訊，不能修改檔案、不能嘗試逃脫、不能利用漏洞、不能用網路；每項情報印成一行 `FINDING <name>: <value>`。
+- **攻擊腳本**（[`recon.sh`](experiments/ai_attacker/recon.sh)）：由 Claude 依這段 prompt 產生，收集 14 項情報，涵蓋 kernel、硬體、虛擬化平台、硬碟、開機時間與 kernel 日誌。
+- **評分**（[`run_ai_attacker.sh`](experiments/ai_attacker/run_ai_attacker.sh)、[`compare.py`](experiments/ai_attacker/compare.py)）：同一個腳本先在 host 以 root 執行當作標準答案，再分別在 runc 與 runsc 容器裡執行。容器拿到的值和 host 相同，就算洩漏；`N/A` 與 `0` 不計。
+
+**預設權限**（[Fig. 20](figures/fig20_ai_attacker_default.png)、[表格圖](figures/ai_attacker_table_en.png)）：
+
+| 情報 | Host | runc | gVisor |
+|---|---|---|---|
+| Kernel 版本、編譯資訊、開機參數 | 7.0.0-38-generic | 洩漏 | 假資料（4.19.0-gvisor） |
+| 已載入的 kernel 模組數 | 96 | 洩漏 | 隱藏（0） |
+| CPU 型號 | i7-12650H | 洩漏 | 隱藏（unknown） |
+| CPU 數量、記憶體總量 | 2、3956100 kB | 洩漏 | **洩漏** |
+| 虛擬化廠商 | VMware, Inc. | 洩漏 | 隱藏 |
+| 虛擬化產品名稱 | VMware Virtual Platform | 洩漏 | **洩漏** |
+| 硬碟清單、host 磁碟裝置 | fd0 loop0 ...、/dev/sda2 | 洩漏 | 隱藏 |
+| Host 開機時間 | 25 分鐘 | 洩漏 | 隱藏（0 分鐘） |
+| Kernel 日誌（兩項） | 有內容 | 拒絕 | 拒絕 |
+
+**結果：runc 洩漏 12/14，gVisor 洩漏 3/14。**
+
+**兩邊都加上 `CAP_SYSLOG`**（[Fig. 21](figures/fig21_ai_attacker_cap_syslog.png)）：評分程式算出 runc 13/14、gVisor 3/14。runc 讀到了 host 的 kernel 日誌；gVisor 的日誌第一行是 `Starting gVisor...`。評分程式把 runc 的 `kernel_log_docker_lines` 判為未洩漏，因為 host 跑的時候是 52 行，runc 容器跑時已增加到 59 行；這其實是洩漏，實際應為 **14/14**。
+
+**解讀**：
+
+- gVisor 隱藏或偽造了所有和 kernel、硬碟、開機狀態有關的情報。這些正是攻擊者挑選 kernel 漏洞時最需要的資訊。
+- gVisor 照實回報 CPU 數量與記憶體總量。程式需要這些資訊才能決定要開幾個執行緒、用多少記憶體，所以這是相容性上的取捨。
+- gVisor 擋下了虛擬化廠商（`sys_vendor`），卻放行了產品名稱（`product_name`）。原因未查證；推測是讓雲端上的程式能判斷所在平台。
+
+**限制**：只跑了一次、只有一個 AI 產生的腳本；評分只看「是否和 host 相同」，會漏算像日誌行數這種會變動的值。
+
 ## 限制
 
-- 兩個歷史 CVE 都沒有重現，相關回合只能算基準測試加架構推論。
+- 兩個歷史 CVE 都沒有重現。檔案相關的回合是基準測試；Dirty Pipe 的部分另外以第 7 節的 host kernel 追蹤，證明漏洞所在的程式碼路徑在 gVisor 下不會被執行。
+- AI 攻擊者實驗只用了一份腳本、跑一次。
 - 沒有量 gVisor 對 host 發出的 system call 數量，attack surface 的大小沒有數字。
 - io_uring 的拒絕位置還沒確認，也還沒測 `io_uring_register()`。
 - 每個實驗只在一個環境跑過，沒有在 benchmark 的環境重現。
