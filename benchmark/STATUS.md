@@ -38,7 +38,7 @@ Young et al.（HotCloud '19）的數字已對照論文原文，整理在 `README
 
 ## 進行中
 
-- 12/8 報告：四張英文投影片在 [`presentation/slides/benchmark-slides.pptx`](presentation/slides/benchmark-slides.pptx)，版面照全組的簡報，講稿與數字來源在 [`presentation/2026-12-08.md`](presentation/2026-12-08.md)。四張已匯入全組的簡報（第 6 到 9 張）。講稿待負責組員審閱。
+- 12/8 報告：四張英文投影片在 [`presentation/slides/benchmark-slides.pptx`](presentation/slides/benchmark-slides.pptx)，版面照全組的簡報，講稿與數字來源在 [`presentation/2026-12-08.md`](presentation/2026-12-08.md)。四張已匯入全組的簡報（第 6 到 9 張）。講稿已由負責組員定稿，約 1 分 50 秒。
 - 完整的設定對照：platform、syscall patching、directfs、rootfs overlay、網路模式（預計 2026-12-20 完成）。
 - Host system call 統計：gVisor 實際對 host kernel 發出哪些 system call（預計 2026-12-20 完成）。`security/` 已回覆不做全體統計，由我們量；會參考他們的 `security/experiments/host_trace/run_trace.sh`。
 

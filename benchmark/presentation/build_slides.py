@@ -318,25 +318,32 @@ def slide_mechanisms(deck):
 
 
 NOTES = [
-    "我負責量 gVisor 的效能代價。最常被引用的數字來自 2019 年的論文，之後 gVisor 換了預設的 platform，"
-    "也改了存取檔案的方式，所以我們在現在的版本上重量。比較四個 runtime，差別在 system call 由誰處理："
-    "runc 交給 host kernel，gVisor 交給使用者空間的 Sentry，Kata 交給 VM 裡的 guest kernel。",
+    "我這部分量的是 gVisor 的隔離要付出多少效能代價。"
+    "目前最常被引用的數字是 2019 年的，這邊用現在的版本重新量一遍。"
+    "我們比較四個 runtime，它們的差別在於程式發出 system call 的時候，"
+    "是由誰來處理：runc 交給 host kernel，是我們的 baseline；"
+    "gVisor 交給使用者空間的 Sentry，"
+    "有 systrap 和 KVM 兩種攔截方式；"
+    "Kata 交給 VM 裡的 guest kernel。",
 
-    "這張表是各 runtime 比 runc 慢幾倍，越紅越慢。第一列是純運算，四個 runtime 一樣快，"
-    "因為運算不經過 Sentry。但只要做 system call 或 I/O，gVisor 就要付出代價："
-    "一次 system call 是 5 到 10 倍，在 host 上開一個檔案是 6 到 19 倍，nginx 的吞吐量只剩 runc 的一到兩成。"
-    "Kata 則相反，system call 很快，碰到 host 的檔案就很慢。"
-    "這些都是在 WSL2 裡量的，gVisor KVM 和 Kata 是巢狀虛擬化。",
+    "表裡每一格是比 runc 慢幾倍。第一列是單純運算，"
+    "因為運算不發 system call，所以大家都是一倍。"
+    "而碰到 system call 或 I/O 就可以看到他的代價："
+    "gVisor 的一次 system call 是 5 到 10 倍，"
+    "nginx 也慢了 5 到 11 倍。Kata 則是 system call 很快，"
+    "但開 host 的檔案慢了一百倍。這些是在 WSL2 裡量的，"
+    "KVM 和 Kata 跑在巢狀虛擬化上，數字可能比裸機差。",
 
-    "啟動和記憶體是 gVisor 的優勢。gVisor 啟動一個容器和 runc 一樣是半秒，閒置時只多佔 44 MiB。"
-    "Kata 要開一台 VM，啟動要 3 秒多，記憶體要 249 MiB。"
-    "所以 sandbox 開得又多又短的時候，這個差距會很明顯。",
+    "不過 gVisor 也有它便宜的地方。啟動一個容器的時候，"
+    "gVisor 和 runc 大約只要半秒，而 Kata 因為要開 VM，需要三秒多。"
+    "閒置時的記憶體，gVisor 大約 56 MB，Kata 要將近 250 MB。",
 
-    "最後找代價的來源，方法是把 gVisor 的功能關掉再量一次。左邊是 system call："
-    "systrap 會把程式裡固定的一段指令改寫成直接跳進 Sentry，預設是 runc 的 10 倍；"
-    "把改寫關掉就變成 25 倍。右邊是開檔：預設是 5.8 倍，把 directfs 關掉變成 109 倍，"
-    "2019 年的論文量到的是 216 倍。所以這兩項改進確實有效。"
-    "接下來會把其他設定也逐一對照，並統計 gVisor 實際對 host 發出哪些 system call。",
+    "最後看一下 gVisor 在 2023 年做的兩項改進，我們把它們關掉再量一次。"
+    "左邊是 systrap 的指令改寫，"
+    "它讓 system call 直接跳進 Sentry：開著時是 10 倍，"
+    "關掉變 25 倍。右邊是 directfs，讓 Sentry 直接開 host 的檔案："
+    "開著時是 5.8 倍，關掉變 109 倍。所以這兩項改進確實有效。"
+    "之後會把其他設定也逐一關掉並量量看。",
 ]
 
 
