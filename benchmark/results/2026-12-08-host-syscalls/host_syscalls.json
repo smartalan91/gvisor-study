@@ -1,0 +1,1773 @@
+{
+ "meta": {
+  "started": "2026-12-08T16:38:36",
+  "kernel": "6.6.87.2-microsoft-standard-WSL2",
+  "runsc": "runsc version release-20261130.0",
+  "bpftrace": "bpftrace v0.20.2",
+  "runtimes": [
+   "runc",
+   "runsc",
+   "runsc-kvm",
+   "kata",
+   "runsc-nopatch",
+   "runsc-nodirectfs"
+  ],
+  "workloads": [
+   "idle",
+   "syscall",
+   "hostfile",
+   "fio"
+  ],
+  "container_limits": [
+   "--cpus",
+   "2",
+   "--memory",
+   "2g"
+  ]
+ },
+ "runs": [
+  {
+   "runtime": "runc",
+   "workload": "idle",
+   "command": "sleep 1",
+   "app_operations": null,
+   "app_results": [],
+   "cgroups": {
+    "3150": {
+     "path": "/system.slice/docker-4d76238709983111c24a6eecffe3fed45eb9d53837eb1cfe18eaa062d66844aa.scope",
+     "processes": [
+      "sh",
+      "sleep"
+     ]
+    }
+   },
+   "cgroups_not_counted": [
+    "/system.slice/containerd.service"
+   ],
+   "host_calls": {
+    "touch": {
+     "set_tid_address": 1,
+     "getrandom": 1,
+     "arch_prctl": 1,
+     "munmap": 1,
+     "prlimit64": 1,
+     "read": 1,
+     "dup2": 1,
+     "access": 1,
+     "set_robust_list": 1,
+     "exit_group": 1,
+     "utimensat": 1,
+     "rseq": 1,
+     "newfstatat": 2,
+     "pread64": 2,
+     "openat": 3,
+     "mprotect": 3,
+     "brk": 3,
+     "close": 6,
+     "mmap": 8
+    },
+    "sh": {
+     "newfstatat": 21,
+     "rt_sigreturn": 23,
+     "vfork": 23,
+     "execve": 23,
+     "wait4": 46,
+     "rt_sigprocmask": 69
+    },
+    "sleep": {
+     "rseq": 22,
+     "exit_group": 22,
+     "read": 22,
+     "munmap": 22,
+     "set_robust_list": 22,
+     "set_tid_address": 22,
+     "getrandom": 22,
+     "prlimit64": 22,
+     "arch_prctl": 23,
+     "access": 23,
+     "clock_nanosleep": 23,
+     "pread64": 44,
+     "newfstatat": 44,
+     "openat": 44,
+     "mprotect": 66,
+     "brk": 69,
+     "close": 92,
+     "mmap": 176
+    }
+   },
+   "host_calls_total": 1024,
+   "host_calls_total_raw_tracepoint": 1014,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "runsc",
+   "workload": "idle",
+   "command": "sleep 1",
+   "app_operations": null,
+   "app_results": [],
+   "cgroups": {
+    "3734": {
+     "path": "/system.slice/docker-ebb424c08894684d5e9f67ba6f43eee9fdae5993dc0d3d4cf30b152c9fe94e22.scope",
+     "processes": [
+      "exe",
+      "gvisor_sentry",
+      "runsc-fd-parkin"
+     ]
+    }
+   },
+   "cgroups_not_counted": [
+    "/system.slice/containerd.service"
+   ],
+   "host_calls": {
+    "runsc-fd-parkin": {
+     "close": 1,
+     "ppoll": 1,
+     "prctl": 2,
+     "munmap": 50
+    },
+    "gvisor_sentry": {
+     "fchownat": 1,
+     "utimensat": 1,
+     "sendmmsg": 2,
+     "sched_yield": 4,
+     "ppoll": 6,
+     "getpid": 12,
+     "tgkill": 13,
+     "recvmmsg": 14,
+     "read": 19,
+     "write": 19,
+     "openat": 23,
+     "statx": 44,
+     "waitid": 44,
+     "fallocate": 49,
+     "madvise": 112,
+     "epoll_pwait": 190,
+     "pread64": 242,
+     "munmap": 375,
+     "mmap": 683,
+     "nanosleep": 748,
+     "rt_sigreturn": 1073,
+     "ioctl": 2028,
+     "futex": 2282
+    }
+   },
+   "host_calls_total": 8038,
+   "host_calls_total_raw_tracepoint": 8052,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "runsc-kvm",
+   "workload": "idle",
+   "command": "sleep 1",
+   "app_operations": null,
+   "app_results": [],
+   "cgroups": {
+    "3802": {
+     "path": "/system.slice/docker-573d0a16f73182389726c2b1bd406477099de129e6611a86d6730daf61fda255.scope",
+     "processes": [
+      "(another PID namespace)",
+      "exe",
+      "gvisor_sentry",
+      "runsc-fd-parkin"
+     ]
+    }
+   },
+   "cgroups_not_counted": [
+    "/system.slice/containerd.service"
+   ],
+   "host_calls": {
+    "runsc-fd-parkin": {
+     "close": 1,
+     "ppoll": 1,
+     "prctl": 2,
+     "munmap": 50
+    },
+    "gvisor_sentry": {
+     "clone": 1,
+     "utimensat": 1,
+     "fchownat": 1,
+     "sendmmsg": 2,
+     "gettid": 2,
+     "sigaltstack": 3,
+     "sched_yield": 5,
+     "ppoll": 7,
+     "write": 8,
+     "read": 8,
+     "recvmmsg": 16,
+     "fallocate": 22,
+     "openat": 23,
+     "munmap": 44,
+     "statx": 44,
+     "mmap": 45,
+     "epoll_pwait": 110,
+     "madvise": 111,
+     "pread64": 242,
+     "ioctl": 335,
+     "rt_sigprocmask": 338,
+     "rt_sigreturn": 380,
+     "futex": 477,
+     "nanosleep": 746
+    }
+   },
+   "host_calls_total": 3025,
+   "host_calls_total_raw_tracepoint": 3089,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "kata",
+   "workload": "idle",
+   "command": "sleep 1",
+   "app_operations": null,
+   "app_results": [],
+   "cgroups": {
+    "3870": {
+     "path": "/system.slice/docker-4e0e6fbf2cd61cd8b61aafafbbe4e6bc1e461cce673d86bbc2eb372c9f5ae85d.scope",
+     "processes": [
+      "(another PID namespace)",
+      "containerd-shim",
+      "qemu-system-x86",
+      "virtiofsd"
+     ]
+    }
+   },
+   "cgroups_not_counted": [],
+   "host_calls": {
+    "vring_worker": {
+     "getegid": 1,
+     "geteuid": 1,
+     "utimensat": 1,
+     "open_by_handle_at": 31,
+     "name_to_handle_at": 48,
+     "dup": 48,
+     "openat": 88,
+     "readlinkat": 88,
+     "openat2": 91,
+     "statx": 96,
+     "munmap": 140,
+     "mmap": 143,
+     "close": 221,
+     "preadv": 860,
+     "read": 1137,
+     "epoll_pwait": 1186,
+     "write": 1215
+    },
+    "slog-async-logg": {
+     "sendto": 1,
+     "mmap": 1,
+     "munmap": 2,
+     "sched_yield": 4
+    },
+    "tokio-rt-worker": {
+     "newstat": 1,
+     "lseek": 1,
+     "newfstat": 2,
+     "mremap": 3,
+     "open": 3,
+     "munmap": 8,
+     "connect": 9,
+     "read": 9,
+     "close": 9,
+     "mmap": 11,
+     "socket": 18,
+     "write": 36,
+     "epoll_pwait": 43,
+     "futex": 56
+    },
+    "worker": {
+     "madvise": 2,
+     "rt_sigprocmask": 2
+    }
+   },
+   "host_calls_total": 5616,
+   "host_calls_total_raw_tracepoint": 5657,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "runsc-nopatch",
+   "workload": "idle",
+   "command": "sleep 1",
+   "app_operations": null,
+   "app_results": [],
+   "cgroups": {
+    "3938": {
+     "path": "/system.slice/docker-ef2520c911cb2a9a2d88c1bb06bfe90fd05fafc3a9a84fa12eb03529c687bc35.scope",
+     "processes": [
+      "exe",
+      "gvisor_sentry",
+      "runsc-fd-parkin"
+     ]
+    }
+   },
+   "cgroups_not_counted": [
+    "/system.slice/containerd.service"
+   ],
+   "host_calls": {
+    "gvisor_sentry": {
+     "fchownat": 1,
+     "utimensat": 1,
+     "sendmmsg": 2,
+     "ppoll": 8,
+     "getpid": 11,
+     "tgkill": 12,
+     "recvmmsg": 16,
+     "fallocate": 22,
+     "openat": 23,
+     "write": 23,
+     "read": 23,
+     "statx": 44,
+     "waitid": 44,
+     "madvise": 116,
+     "epoll_pwait": 209,
+     "munmap": 220,
+     "pread64": 242,
+     "mmap": 507,
+     "nanosleep": 764,
+     "ioctl": 1364,
+     "rt_sigreturn": 1422,
+     "futex": 2834
+    },
+    "runsc-fd-parkin": {
+     "close": 1,
+     "ppoll": 1,
+     "prctl": 2,
+     "munmap": 50
+    }
+   },
+   "host_calls_total": 7962,
+   "host_calls_total_raw_tracepoint": 7957,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "runsc-nodirectfs",
+   "workload": "idle",
+   "command": "sleep 1",
+   "app_operations": null,
+   "app_results": [],
+   "cgroups": {
+    "4006": {
+     "path": "/system.slice/docker-0a6eb2dd233d4dafb685c1015c7b1d47a41ed4f76e62a52ef6184adf9e0157e7.scope",
+     "processes": [
+      "exe",
+      "runsc-fd-parkin"
+     ]
+    }
+   },
+   "cgroups_not_counted": [
+    "/system.slice/containerd.service"
+   ],
+   "host_calls": {
+    "exe": {
+     "sendmsg": 1,
+     "sched_yield": 1,
+     "utimensat": 1,
+     "fchownat": 1,
+     "dup": 1,
+     "recvmsg": 1,
+     "fcntl": 2,
+     "sendmmsg": 2,
+     "ppoll": 8,
+     "recvmmsg": 16,
+     "getpid": 18,
+     "tgkill": 19,
+     "close": 23,
+     "read": 28,
+     "write": 28,
+     "waitid": 44,
+     "statx": 44,
+     "openat": 45,
+     "fallocate": 54,
+     "madvise": 118,
+     "pread64": 242,
+     "epoll_pwait": 251,
+     "munmap": 374,
+     "mmap": 683,
+     "rt_sigreturn": 1078,
+     "nanosleep": 1538,
+     "ioctl": 2024,
+     "futex": 2821
+    },
+    "runsc-fd-parkin": {
+     "close": 1,
+     "ppoll": 1,
+     "prctl": 2,
+     "munmap": 50
+    }
+   },
+   "host_calls_total": 9520,
+   "host_calls_total_raw_tracepoint": 9561,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "runc",
+   "workload": "syscall",
+   "command": "syscall_bench 1",
+   "app_operations": 9369000,
+   "app_results": [
+    {
+     "bench": "syscall_getppid",
+     "calls": 4681000,
+     "seconds": 1.000154,
+     "ns_per_call": 213.7
+    },
+    {
+     "bench": "syscall_getppid_indirect",
+     "calls": 4688000,
+     "seconds": 1.000061,
+     "ns_per_call": 213.3
+    }
+   ],
+   "cgroups": {
+    "4074": {
+     "path": "/system.slice/docker-561d2ae94287e7af55df6d916b0084101259eae5b8acde8b6ff0a53ad1d4b592.scope",
+     "processes": [
+      "sh",
+      "sleep"
+     ]
+    }
+   },
+   "cgroups_not_counted": [
+    "/system.slice/containerd.service"
+   ],
+   "host_calls": {
+    "touch": {
+     "arch_prctl": 1,
+     "read": 1,
+     "exit_group": 1,
+     "prlimit64": 1,
+     "munmap": 1,
+     "set_tid_address": 1,
+     "utimensat": 1,
+     "set_robust_list": 1,
+     "dup2": 1,
+     "access": 1,
+     "rseq": 1,
+     "getrandom": 1,
+     "newfstatat": 2,
+     "pread64": 2,
+     "brk": 3,
+     "openat": 3,
+     "mprotect": 3,
+     "close": 6,
+     "mmap": 8
+    },
+    "syscall_bench": {
+     "exit_group": 1,
+     "mprotect": 1,
+     "getrandom": 1,
+     "write": 1,
+     "newfstatat": 1,
+     "prlimit64": 1,
+     "set_tid_address": 1,
+     "arch_prctl": 1,
+     "readlink": 1,
+     "set_robust_list": 1,
+     "rseq": 1,
+     "brk": 5,
+     "getppid": 9369000
+    },
+    "sleep": {
+     "exit_group": 21,
+     "prlimit64": 21,
+     "set_robust_list": 21,
+     "rseq": 21,
+     "set_tid_address": 21,
+     "clock_nanosleep": 21,
+     "munmap": 21,
+     "getrandom": 21,
+     "read": 21,
+     "access": 22,
+     "arch_prctl": 22,
+     "pread64": 42,
+     "newfstatat": 42,
+     "openat": 42,
+     "mprotect": 63,
+     "brk": 66,
+     "close": 84,
+     "mmap": 168
+    },
+    "sh": {
+     "newfstatat": 23,
+     "vfork": 23,
+     "rt_sigreturn": 23,
+     "execve": 23,
+     "wait4": 46,
+     "rt_sigprocmask": 69
+    }
+   },
+   "host_calls_total": 9370002,
+   "host_calls_total_raw_tracepoint": 9369997,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "runsc",
+   "workload": "syscall",
+   "command": "syscall_bench 1",
+   "app_operations": 1725000,
+   "app_results": [
+    {
+     "bench": "syscall_getppid",
+     "calls": 1286000,
+     "seconds": 1.000617,
+     "ns_per_call": 778.1
+    },
+    {
+     "bench": "syscall_getppid_indirect",
+     "calls": 439000,
+     "seconds": 1.000684,
+     "ns_per_call": 2279.5
+    }
+   ],
+   "cgroups": {
+    "4142": {
+     "path": "/system.slice/docker-fcbd5a8a204ccd1181a976962665751fd53a73fbc0233dcc89c90fee594d713f.scope",
+     "processes": [
+      "exe",
+      "gvisor_sentry",
+      "runsc-fd-parkin"
+     ]
+    }
+   },
+   "cgroups_not_counted": [
+    "/system.slice/containerd.service"
+   ],
+   "host_calls": {
+    "runsc-fd-parkin": {
+     "ppoll": 1,
+     "close": 1,
+     "prctl": 2,
+     "munmap": 50
+    },
+    "gvisor_sentry": {
+     "fgetxattr": 1,
+     "fchownat": 1,
+     "utimensat": 1,
+     "sendmmsg": 2,
+     "ppoll": 6,
+     "getpid": 9,
+     "tgkill": 10,
+     "recvmmsg": 12,
+     "openat": 26,
+     "waitid": 44,
+     "statx": 46,
+     "fallocate": 66,
+     "madvise": 105,
+     "read": 232,
+     "write": 233,
+     "pread64": 235,
+     "munmap": 366,
+     "sched_yield": 562,
+     "mmap": 669,
+     "nanosleep": 705,
+     "ioctl": 1980,
+     "epoll_pwait": 2200,
+     "futex": 9824,
+     "rt_sigreturn": 440051
+    }
+   },
+   "host_calls_total": 457440,
+   "host_calls_total_raw_tracepoint": 457502,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "runsc-kvm",
+   "workload": "syscall",
+   "command": "syscall_bench 1",
+   "app_operations": 4983000,
+   "app_results": [
+    {
+     "bench": "syscall_getppid",
+     "calls": 2499000,
+     "seconds": 1.00031,
+     "ns_per_call": 400.3
+    },
+    {
+     "bench": "syscall_getppid_indirect",
+     "calls": 2484000,
+     "seconds": 1.000144,
+     "ns_per_call": 402.6
+    }
+   ],
+   "cgroups": {
+    "4210": {
+     "path": "/system.slice/docker-2c2103c84308ddf9d014dabf235c46123973e5fb4ddbeeefdc48035b50d19832.scope",
+     "processes": [
+      "(another PID namespace)",
+      "exe",
+      "gvisor_sentry",
+      "runsc-fd-parkin"
+     ]
+    }
+   },
+   "cgroups_not_counted": [
+    "/system.slice/containerd.service"
+   ],
+   "host_calls": {
+    "runsc-fd-parkin": {
+     "close": 1,
+     "ppoll": 1,
+     "prctl": 2,
+     "munmap": 50
+    },
+    "gvisor_sentry": {
+     "fchownat": 1,
+     "fgetxattr": 1,
+     "sigaltstack": 1,
+     "utimensat": 1,
+     "sendmmsg": 2,
+     "read": 7,
+     "write": 8,
+     "ppoll": 9,
+     "recvmmsg": 18,
+     "fallocate": 24,
+     "openat": 26,
+     "munmap": 43,
+     "mmap": 43,
+     "statx": 46,
+     "madvise": 117,
+     "pread64": 235,
+     "rt_sigprocmask": 424,
+     "ioctl": 439,
+     "rt_sigreturn": 467,
+     "epoll_pwait": 514,
+     "futex": 907,
+     "nanosleep": 3801
+    }
+   },
+   "host_calls_total": 7188,
+   "host_calls_total_raw_tracepoint": 7213,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "kata",
+   "workload": "syscall",
+   "command": "syscall_bench 1",
+   "app_operations": 43590000,
+   "app_results": [
+    {
+     "bench": "syscall_getppid",
+     "calls": 21889000,
+     "seconds": 1.000037,
+     "ns_per_call": 45.7
+    },
+    {
+     "bench": "syscall_getppid_indirect",
+     "calls": 21701000,
+     "seconds": 1.000004,
+     "ns_per_call": 46.1
+    }
+   ],
+   "cgroups": {
+    "4278": {
+     "path": "/system.slice/docker-b7d8484fa67ed36068b7f8d3b4d6193de7673f2148cfc055113b40ba11040e70.scope",
+     "processes": [
+      "(another PID namespace)",
+      "containerd-shim",
+      "qemu-system-x86",
+      "virtiofsd"
+     ]
+    }
+   },
+   "cgroups_not_counted": [],
+   "host_calls": {
+    "tokio-rt-worker": {
+     "lseek": 1,
+     "newstat": 1,
+     "sigaltstack": 1,
+     "newfstat": 2,
+     "mremap": 3,
+     "open": 3,
+     "recvfrom": 3,
+     "sendto": 5,
+     "read": 9,
+     "munmap": 10,
+     "connect": 11,
+     "close": 11,
+     "mmap": 13,
+     "socket": 18,
+     "write": 38,
+     "epoll_pwait": 54,
+     "futex": 68
+    },
+    "vring_worker": {
+     "geteuid": 1,
+     "utimensat": 1,
+     "getegid": 1,
+     "open_by_handle_at": 31,
+     "dup": 44,
+     "name_to_handle_at": 53,
+     "readlinkat": 84,
+     "openat": 85,
+     "openat2": 96,
+     "statx": 99,
+     "munmap": 180,
+     "mmap": 181,
+     "close": 214,
+     "preadv": 833,
+     "read": 1113,
+     "epoll_pwait": 1113,
+     "write": 1185
+    },
+    "slog-async-logg": {
+     "mmap": 1,
+     "sendto": 1,
+     "munmap": 2,
+     "sched_yield": 4
+    },
+    "worker": {
+     "rt_sigprocmask": 2,
+     "madvise": 2
+    }
+   },
+   "host_calls_total": 5577,
+   "host_calls_total_raw_tracepoint": 5651,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "runsc-nopatch",
+   "workload": "syscall",
+   "command": "syscall_bench 1",
+   "app_operations": 930000,
+   "app_results": [
+    {
+     "bench": "syscall_getppid",
+     "calls": 464000,
+     "seconds": 1.000903,
+     "ns_per_call": 2157.1
+    },
+    {
+     "bench": "syscall_getppid_indirect",
+     "calls": 466000,
+     "seconds": 1.001797,
+     "ns_per_call": 2149.8
+    }
+   ],
+   "cgroups": {
+    "4346": {
+     "path": "/system.slice/docker-1de5f949a3cd7b663523b7bc58dac53fe6aecf98f3c6b16afe6ea35355d334be.scope",
+     "processes": [
+      "exe",
+      "gvisor_sentry",
+      "runsc-fd-parkin"
+     ]
+    }
+   },
+   "cgroups_not_counted": [
+    "/system.slice/containerd.service"
+   ],
+   "host_calls": {
+    "gvisor_sentry": {
+     "fgetxattr": 1,
+     "utimensat": 1,
+     "fchownat": 1,
+     "sendmmsg": 2,
+     "sched_yield": 4,
+     "getpid": 7,
+     "tgkill": 7,
+     "ppoll": 7,
+     "recvmmsg": 14,
+     "fallocate": 24,
+     "openat": 26,
+     "waitid": 44,
+     "statx": 46,
+     "madvise": 109,
+     "munmap": 216,
+     "pread64": 235,
+     "read": 334,
+     "write": 335,
+     "mmap": 497,
+     "nanosleep": 814,
+     "ioctl": 1338,
+     "epoll_pwait": 2290,
+     "futex": 10918,
+     "rt_sigreturn": 931393
+    },
+    "runsc-fd-parkin": {
+     "ppoll": 1,
+     "close": 1,
+     "prctl": 2,
+     "munmap": 50
+    }
+   },
+   "host_calls_total": 948717,
+   "host_calls_total_raw_tracepoint": 948691,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "runsc-nodirectfs",
+   "workload": "syscall",
+   "command": "syscall_bench 1",
+   "app_operations": 1733000,
+   "app_results": [
+    {
+     "bench": "syscall_getppid",
+     "calls": 1263000,
+     "seconds": 1.000154,
+     "ns_per_call": 791.9
+    },
+    {
+     "bench": "syscall_getppid_indirect",
+     "calls": 470000,
+     "seconds": 1.000241,
+     "ns_per_call": 2128.2
+    }
+   ],
+   "cgroups": {
+    "4414": {
+     "path": "/system.slice/docker-d1337a62e8e8a7ef0525e0a38f024d5c6897f297eb9253f44347692100b66a7e.scope",
+     "processes": [
+      "exe",
+      "runsc-fd-parkin"
+     ]
+    }
+   },
+   "cgroups_not_counted": [
+    "/system.slice/containerd.service"
+   ],
+   "host_calls": {
+    "exe": {
+     "fgetxattr": 1,
+     "fchownat": 1,
+     "utimensat": 1,
+     "recvmsg": 2,
+     "sendmmsg": 2,
+     "sendmsg": 2,
+     "dup": 2,
+     "sched_yield": 3,
+     "fcntl": 4,
+     "ppoll": 7,
+     "recvmmsg": 14,
+     "close": 24,
+     "getpid": 25,
+     "tgkill": 25,
+     "waitid": 44,
+     "statx": 46,
+     "openat": 48,
+     "fallocate": 62,
+     "madvise": 119,
+     "read": 210,
+     "write": 211,
+     "pread64": 235,
+     "munmap": 367,
+     "mmap": 670,
+     "nanosleep": 1683,
+     "ioctl": 1986,
+     "epoll_pwait": 2224,
+     "futex": 11101,
+     "rt_sigreturn": 471068
+    },
+    "runsc-fd-parkin": {
+     "ppoll": 1,
+     "close": 1,
+     "prctl": 2,
+     "munmap": 50
+    }
+   },
+   "host_calls_total": 490241,
+   "host_calls_total_raw_tracepoint": 490108,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "runc",
+   "workload": "hostfile",
+   "command": "files_bench openclose /data/testfile bind 1",
+   "app_operations": 819100,
+   "app_results": [
+    {
+     "bench": "files_openclose_bind",
+     "ops": 819100,
+     "seconds": 1.000019,
+     "ns_per_op": 1220.9
+    }
+   ],
+   "cgroups": {
+    "4482": {
+     "path": "/system.slice/docker-d28e97efc3731e5d41ac51088c8b7d63e694a06197d95a6f57e5da71e9b50a4e.scope",
+     "processes": [
+      "sh",
+      "sleep"
+     ]
+    }
+   },
+   "cgroups_not_counted": [
+    "/system.slice/containerd.service"
+   ],
+   "host_calls": {
+    "touch": {
+     "set_tid_address": 1,
+     "rseq": 1,
+     "access": 1,
+     "prlimit64": 1,
+     "getrandom": 1,
+     "set_robust_list": 1,
+     "utimensat": 1,
+     "dup2": 1,
+     "munmap": 1,
+     "read": 1,
+     "exit_group": 1,
+     "arch_prctl": 1,
+     "pread64": 2,
+     "newfstatat": 2,
+     "brk": 3,
+     "mprotect": 3,
+     "openat": 3,
+     "close": 6,
+     "mmap": 8
+    },
+    "files_bench": {
+     "newfstatat": 1,
+     "getrandom": 1,
+     "set_robust_list": 1,
+     "write": 1,
+     "mprotect": 1,
+     "rseq": 1,
+     "set_tid_address": 1,
+     "exit_group": 1,
+     "prlimit64": 1,
+     "readlink": 1,
+     "arch_prctl": 1,
+     "brk": 5,
+     "close": 819100,
+     "openat": 819100
+    },
+    "sleep": {
+     "rseq": 21,
+     "set_robust_list": 21,
+     "getrandom": 21,
+     "prlimit64": 21,
+     "arch_prctl": 21,
+     "exit_group": 21,
+     "munmap": 21,
+     "set_tid_address": 21,
+     "clock_nanosleep": 21,
+     "access": 21,
+     "read": 21,
+     "pread64": 42,
+     "newfstatat": 42,
+     "openat": 42,
+     "brk": 63,
+     "mprotect": 63,
+     "close": 84,
+     "mmap": 168
+    },
+    "sh": {
+     "vfork": 23,
+     "execve": 23,
+     "rt_sigreturn": 23,
+     "newfstatat": 23,
+     "wait4": 46,
+     "rt_sigprocmask": 69
+    }
+   },
+   "host_calls_total": 1639197,
+   "host_calls_total_raw_tracepoint": 1639197,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "runsc",
+   "workload": "hostfile",
+   "command": "files_bench openclose /data/testfile bind 1",
+   "app_operations": 188100,
+   "app_results": [
+    {
+     "bench": "files_openclose_bind",
+     "ops": 188100,
+     "seconds": 1.000072,
+     "ns_per_op": 5316.7
+    }
+   ],
+   "cgroups": {
+    "4550": {
+     "path": "/system.slice/docker-a0af127b4e59222ff4470a30ea464a955f25a8c9a4110d79f50ed7b01c83c21a.scope",
+     "processes": [
+      "exe",
+      "gvisor_sentry",
+      "runsc-fd-parkin"
+     ]
+    }
+   },
+   "cgroups_not_counted": [
+    "/system.slice/containerd.service"
+   ],
+   "host_calls": {
+    "runsc-fd-parkin": {
+     "ppoll": 1,
+     "close": 1,
+     "prctl": 2,
+     "munmap": 50
+    },
+    "gvisor_sentry": {
+     "utimensat": 1,
+     "fchownat": 1,
+     "fgetxattr": 1,
+     "sendmmsg": 2,
+     "ppoll": 6,
+     "recvmmsg": 14,
+     "openat": 28,
+     "read": 29,
+     "write": 30,
+     "waitid": 44,
+     "fallocate": 68,
+     "sched_yield": 92,
+     "madvise": 121,
+     "getpid": 165,
+     "tgkill": 166,
+     "pread64": 235,
+     "munmap": 366,
+     "mmap": 668,
+     "nanosleep": 859,
+     "epoll_pwait": 1173,
+     "rt_sigreturn": 1208,
+     "ioctl": 1980,
+     "futex": 7368,
+     "statx": 376246
+    }
+   },
+   "host_calls_total": 390925,
+   "host_calls_total_raw_tracepoint": 390864,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "runsc-kvm",
+   "workload": "hostfile",
+   "command": "files_bench openclose /data/testfile bind 1",
+   "app_operations": 44400,
+   "app_results": [
+    {
+     "bench": "files_openclose_bind",
+     "ops": 44400,
+     "seconds": 1.000348,
+     "ns_per_op": 22530.4
+    }
+   ],
+   "cgroups": {
+    "4618": {
+     "path": "/system.slice/docker-0cf40497bd252ab9cc64e672121a70cdeb261247896adb8d2b78468cc2cee0d8.scope",
+     "processes": [
+      "(another PID namespace)",
+      "exe",
+      "gvisor_sentry",
+      "runsc-fd-parkin"
+     ]
+    }
+   },
+   "cgroups_not_counted": [
+    "/system.slice/containerd.service"
+   ],
+   "host_calls": {
+    "runsc-fd-parkin": {
+     "ppoll": 1,
+     "close": 1,
+     "prctl": 2,
+     "munmap": 50
+    },
+    "gvisor_sentry": {
+     "fgetxattr": 1,
+     "sigaltstack": 1,
+     "fchownat": 1,
+     "utimensat": 1,
+     "sendmmsg": 2,
+     "ppoll": 7,
+     "read": 12,
+     "write": 13,
+     "recvmmsg": 16,
+     "fallocate": 24,
+     "openat": 28,
+     "sched_yield": 34,
+     "munmap": 43,
+     "mmap": 45,
+     "madvise": 137,
+     "pread64": 235,
+     "epoll_pwait": 333,
+     "futex": 754,
+     "nanosleep": 2370,
+     "rt_sigprocmask": 44754,
+     "ioctl": 44770,
+     "rt_sigreturn": 44799,
+     "statx": 88846
+    }
+   },
+   "host_calls_total": 227280,
+   "host_calls_total_raw_tracepoint": 227297,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "kata",
+   "workload": "hostfile",
+   "command": "files_bench openclose /data/testfile bind 1",
+   "app_operations": 11600,
+   "app_results": [
+    {
+     "bench": "files_openclose_bind",
+     "ops": 11600,
+     "seconds": 1.005808,
+     "ns_per_op": 86707.6
+    }
+   ],
+   "cgroups": {
+    "4686": {
+     "path": "/system.slice/docker-c6bd4465ff100e0e8435be1890797e7c473912af55e02b14cbd1d208754e5427.scope",
+     "processes": [
+      "(another PID namespace)",
+      "containerd-shim",
+      "qemu-system-x86",
+      "virtiofsd"
+     ]
+    }
+   },
+   "cgroups_not_counted": [],
+   "host_calls": {
+    "vring_worker": {
+     "geteuid": 1,
+     "utimensat": 1,
+     "getegid": 1,
+     "name_to_handle_at": 55,
+     "readlinkat": 84,
+     "openat": 85,
+     "openat2": 98,
+     "statx": 101,
+     "munmap": 156,
+     "mmap": 157,
+     "preadv": 833,
+     "open_by_handle_at": 11633,
+     "dup": 11644,
+     "close": 23417,
+     "read": 35908,
+     "epoll_pwait": 35908,
+     "write": 35985
+    },
+    "slog-async-logg": {
+     "sendto": 1,
+     "mmap": 1,
+     "munmap": 2,
+     "sched_yield": 4
+    },
+    "tokio-rt-worker": {
+     "lseek": 1,
+     "newstat": 1,
+     "newfstat": 2,
+     "open": 3,
+     "recvfrom": 3,
+     "mremap": 3,
+     "sendto": 5,
+     "close": 8,
+     "read": 9,
+     "connect": 9,
+     "munmap": 11,
+     "mmap": 14,
+     "socket": 18,
+     "write": 38,
+     "epoll_pwait": 45,
+     "futex": 60
+    },
+    "CPU 0/KVM": {
+     "read": 1,
+     "ioctl": 10
+    },
+    "worker": {
+     "rt_sigprocmask": 2,
+     "madvise": 2
+    }
+   },
+   "host_calls_total": 156320,
+   "host_calls_total_raw_tracepoint": 156417,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "runsc-nopatch",
+   "workload": "hostfile",
+   "command": "files_bench openclose /data/testfile bind 1",
+   "app_operations": 127500,
+   "app_results": [
+    {
+     "bench": "files_openclose_bind",
+     "ops": 127500,
+     "seconds": 1.000103,
+     "ns_per_op": 7843.9
+    }
+   ],
+   "cgroups": {
+    "4754": {
+     "path": "/system.slice/docker-b5584f617530a88a41c137bd303747ddf86f0af8b14ec475e2a60b0e5177d648.scope",
+     "processes": [
+      "exe",
+      "gvisor_sentry",
+      "runsc-fd-parkin"
+     ]
+    }
+   },
+   "cgroups_not_counted": [
+    "/system.slice/containerd.service"
+   ],
+   "host_calls": {
+    "runsc-fd-parkin": {
+     "ppoll": 1,
+     "close": 1,
+     "prctl": 2,
+     "munmap": 50
+    },
+    "gvisor_sentry": {
+     "fgetxattr": 1,
+     "fchownat": 1,
+     "utimensat": 1,
+     "sendmmsg": 2,
+     "ppoll": 7,
+     "recvmmsg": 14,
+     "fallocate": 23,
+     "openat": 28,
+     "waitid": 44,
+     "sched_yield": 56,
+     "read": 86,
+     "write": 87,
+     "getpid": 113,
+     "tgkill": 114,
+     "madvise": 138,
+     "munmap": 215,
+     "pread64": 235,
+     "mmap": 495,
+     "nanosleep": 737,
+     "epoll_pwait": 1190,
+     "ioctl": 1332,
+     "futex": 6796,
+     "statx": 255046,
+     "rt_sigreturn": 256498
+    }
+   },
+   "host_calls_total": 523313,
+   "host_calls_total_raw_tracepoint": 523318,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "runsc-nodirectfs",
+   "workload": "hostfile",
+   "command": "files_bench openclose /data/testfile bind 1",
+   "app_operations": 11100,
+   "app_results": [
+    {
+     "bench": "files_openclose_bind",
+     "ops": 11100,
+     "seconds": 1.008786,
+     "ns_per_op": 90881.6
+    }
+   ],
+   "cgroups": {
+    "4822": {
+     "path": "/system.slice/docker-523bc4738a43da8a3506d8135b695dac8c60eaebdb8753e627e7a6c298a1845b.scope",
+     "processes": [
+      "exe",
+      "runsc-fd-parkin"
+     ]
+    }
+   },
+   "cgroups_not_counted": [
+    "/system.slice/containerd.service"
+   ],
+   "host_calls": {
+    "exe": {
+     "fgetxattr": 1,
+     "fchownat": 1,
+     "utimensat": 1,
+     "sendmmsg": 2,
+     "sendmsg": 3,
+     "recvmsg": 3,
+     "dup": 3,
+     "fcntl": 6,
+     "ppoll": 8,
+     "recvmmsg": 16,
+     "read": 18,
+     "write": 19,
+     "sched_yield": 21,
+     "waitid": 44,
+     "fallocate": 67,
+     "getpid": 78,
+     "tgkill": 79,
+     "madvise": 123,
+     "pread64": 235,
+     "munmap": 366,
+     "mmap": 673,
+     "rt_sigreturn": 1121,
+     "epoll_pwait": 1264,
+     "ioctl": 1980,
+     "nanosleep": 3641,
+     "close": 11124,
+     "openat": 11149,
+     "statx": 22246,
+     "futex": 116268
+    },
+    "runsc-fd-parkin": {
+     "close": 1,
+     "ppoll": 1,
+     "prctl": 2,
+     "munmap": 50
+    }
+   },
+   "host_calls_total": 170614,
+   "host_calls_total_raw_tracepoint": 170461,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "runc",
+   "workload": "fio",
+   "command": "fio --name=trace --filename=/data/trace-fio.dat --size=64m --rw=randread --bs=4k --ioengine=psync --direct=0 --invalidate=0 --runtime=1 --time_based --output-format=json",
+   "app_operations": 1166369,
+   "app_results": [],
+   "cgroups": {
+    "4890": {
+     "path": "/system.slice/docker-406046a48186905ee1f36b02e35c46e88fb7696135be30e37419c7a3c6d13d0b.scope",
+     "processes": [
+      "sh",
+      "sleep"
+     ]
+    }
+   },
+   "cgroups_not_counted": [
+    "/system.slice/containerd.service"
+   ],
+   "host_calls": {
+    "fio": {
+     "set_tid_address": 1,
+     "shmget": 1,
+     "pipe2": 1,
+     "shmat": 1,
+     "arch_prctl": 1,
+     "lseek": 1,
+     "setsid": 1,
+     "fcntl": 1,
+     "setpriority": 1,
+     "shmdt": 1,
+     "fadvise64": 1,
+     "mkdir": 1,
+     "prlimit64": 1,
+     "timerfd_create": 1,
+     "sysinfo": 2,
+     "statfs": 2,
+     "access": 2,
+     "getpriority": 2,
+     "getrandom": 2,
+     "exit_group": 2,
+     "getrusage": 2,
+     "shmctl": 2,
+     "getpid": 3,
+     "sched_getaffinity": 3,
+     "fchdir": 4,
+     "rt_sigaction": 4,
+     "timerfd_settime": 7,
+     "pselect6": 7,
+     "brk": 9,
+     "sched_setaffinity": 16,
+     "gettid": 16,
+     "exit": 17,
+     "madvise": 17,
+     "rseq": 18,
+     "clone": 18,
+     "set_robust_list": 19,
+     "munmap": 45,
+     "futex": 62,
+     "rt_sigprocmask": 69,
+     "getdents64": 74,
+     "mprotect": 81,
+     "wait4": 101,
+     "read": 103,
+     "write": 109,
+     "clock_nanosleep": 111,
+     "close": 125,
+     "openat": 148,
+     "mmap": 332,
+     "newfstatat": 430,
+     "pread64": 1166371
+    },
+    "touch": {
+     "munmap": 1,
+     "rseq": 1,
+     "prlimit64": 1,
+     "read": 1,
+     "getrandom": 1,
+     "utimensat": 1,
+     "access": 1,
+     "set_tid_address": 1,
+     "set_robust_list": 1,
+     "arch_prctl": 1,
+     "dup2": 1,
+     "exit_group": 1,
+     "pread64": 2,
+     "newfstatat": 2,
+     "brk": 3,
+     "openat": 3,
+     "mprotect": 3,
+     "close": 6,
+     "mmap": 8
+    },
+    "sleep": {
+     "rseq": 21,
+     "set_tid_address": 21,
+     "read": 21,
+     "getrandom": 21,
+     "prlimit64": 21,
+     "munmap": 21,
+     "set_robust_list": 21,
+     "clock_nanosleep": 22,
+     "arch_prctl": 22,
+     "exit_group": 22,
+     "access": 22,
+     "newfstatat": 42,
+     "openat": 42,
+     "pread64": 42,
+     "mprotect": 63,
+     "brk": 66,
+     "close": 88,
+     "mmap": 168
+    },
+    "sh": {
+     "vfork": 23,
+     "rt_sigreturn": 23,
+     "execve": 24,
+     "newfstatat": 25,
+     "wait4": 46,
+     "rt_sigprocmask": 69
+    }
+   },
+   "host_calls_total": 1169344,
+   "host_calls_total_raw_tracepoint": 1169332,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "runsc",
+   "workload": "fio",
+   "command": "fio --name=trace --filename=/data/trace-fio.dat --size=64m --rw=randread --bs=4k --ioengine=psync --direct=0 --invalidate=0 --runtime=1 --time_based --output-format=json",
+   "app_operations": 401638,
+   "app_results": [],
+   "cgroups": {
+    "4958": {
+     "path": "/system.slice/docker-1690c25e7df23ab4f2e1998d0c5870d2533a735b0cddc1e26f195ffd06aed201.scope",
+     "processes": [
+      "exe",
+      "gvisor_sentry",
+      "runsc-fd-parkin"
+     ]
+    }
+   },
+   "cgroups_not_counted": [
+    "/system.slice/containerd.service"
+   ],
+   "host_calls": {
+    "gvisor_sentry": {
+     "utimensat": 1,
+     "fgetxattr": 1,
+     "kill": 1,
+     "fchownat": 1,
+     "getppid": 1,
+     "sigaltstack": 2,
+     "sendmmsg": 2,
+     "newfstat": 2,
+     "setpriority": 2,
+     "seccomp": 3,
+     "clone": 3,
+     "prctl": 5,
+     "ppoll": 8,
+     "recvmmsg": 18,
+     "wait4": 35,
+     "sched_yield": 36,
+     "readlinkat": 51,
+     "waitid": 58,
+     "getpid": 61,
+     "read": 62,
+     "tgkill": 71,
+     "ptrace": 101,
+     "fallocate": 120,
+     "write": 157,
+     "statx": 175,
+     "madvise": 229,
+     "openat": 286,
+     "munmap": 724,
+     "epoll_pwait": 1271,
+     "nanosleep": 1321,
+     "mmap": 1369,
+     "rt_sigreturn": 1924,
+     "ioctl": 3779,
+     "futex": 9105,
+     "pread64": 401943
+    },
+    "runsc-fd-parkin": {
+     "close": 1,
+     "ppoll": 1,
+     "prctl": 2,
+     "munmap": 50
+    }
+   },
+   "host_calls_total": 422982,
+   "host_calls_total_raw_tracepoint": 422943,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "runsc-kvm",
+   "workload": "fio",
+   "command": "fio --name=trace --filename=/data/trace-fio.dat --size=64m --rw=randread --bs=4k --ioengine=psync --direct=0 --invalidate=0 --runtime=1 --time_based --output-format=json",
+   "app_operations": 82468,
+   "app_results": [],
+   "cgroups": {
+    "5026": {
+     "path": "/system.slice/docker-425717060a1d8d045d4389b54335b08d2148a138073a9a3669fc9fb32ba24388.scope",
+     "processes": [
+      "(another PID namespace)",
+      "exe",
+      "gvisor_sentry",
+      "runsc-fd-parkin"
+     ]
+    }
+   },
+   "cgroups_not_counted": [
+    "/system.slice/containerd.service"
+   ],
+   "host_calls": {
+    "gvisor_sentry": {
+     "newfstat": 1,
+     "utimensat": 1,
+     "fchownat": 1,
+     "fgetxattr": 1,
+     "sched_yield": 2,
+     "sendmmsg": 2,
+     "ppoll": 6,
+     "read": 11,
+     "recvmmsg": 12,
+     "readlinkat": 51,
+     "fallocate": 67,
+     "write": 107,
+     "munmap": 121,
+     "mmap": 123,
+     "statx": 175,
+     "madvise": 257,
+     "openat": 287,
+     "epoll_pwait": 536,
+     "futex": 1020,
+     "nanosleep": 3107,
+     "pread64": 82784,
+     "rt_sigprocmask": 83354,
+     "ioctl": 83369,
+     "rt_sigreturn": 83475
+    },
+    "runsc-fd-parkin": {
+     "ppoll": 1,
+     "close": 1,
+     "prctl": 2,
+     "munmap": 50
+    }
+   },
+   "host_calls_total": 338924,
+   "host_calls_total_raw_tracepoint": 338828,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "kata",
+   "workload": "fio",
+   "command": "fio --name=trace --filename=/data/trace-fio.dat --size=64m --rw=randread --bs=4k --ioengine=psync --direct=0 --invalidate=0 --runtime=1 --time_based --output-format=json",
+   "app_operations": 636848,
+   "app_results": [],
+   "cgroups": {
+    "5094": {
+     "path": "/system.slice/docker-7d85518fccb6a2a3f0b125d0328eaa46e7413891a7c6b97845828fb97ffc4926.scope",
+     "processes": [
+      "(another PID namespace)",
+      "containerd-shim",
+      "qemu-system-x86",
+      "virtiofsd"
+     ]
+    }
+   },
+   "cgroups_not_counted": [],
+   "host_calls": {
+    "tokio-rt-worker": {
+     "newstat": 1,
+     "sigaltstack": 1,
+     "lseek": 1,
+     "newfstat": 2,
+     "recvfrom": 3,
+     "mremap": 3,
+     "open": 3,
+     "sendto": 5,
+     "close": 9,
+     "read": 9,
+     "connect": 9,
+     "munmap": 14,
+     "mmap": 18,
+     "socket": 18,
+     "write": 38,
+     "epoll_pwait": 46,
+     "futex": 60
+    },
+    "vring_worker": {
+     "utimensat": 1,
+     "getegid": 1,
+     "geteuid": 1,
+     "open_by_handle_at": 34,
+     "dup": 111,
+     "openat": 151,
+     "name_to_handle_at": 180,
+     "readlinkat": 199,
+     "statx": 290,
+     "munmap": 342,
+     "mmap": 355,
+     "close": 360,
+     "openat2": 364,
+     "preadv": 17729,
+     "read": 18439,
+     "epoll_pwait": 18488,
+     "write": 18619
+    },
+    "slog-async-logg": {
+     "mmap": 1,
+     "sendto": 1,
+     "munmap": 2,
+     "sched_yield": 4
+    },
+    "worker": {
+     "madvise": 2,
+     "rt_sigprocmask": 2
+    }
+   },
+   "host_calls_total": 75916,
+   "host_calls_total_raw_tracepoint": 75952,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "runsc-nopatch",
+   "workload": "fio",
+   "command": "fio --name=trace --filename=/data/trace-fio.dat --size=64m --rw=randread --bs=4k --ioengine=psync --direct=0 --invalidate=0 --runtime=1 --time_based --output-format=json",
+   "app_operations": 246688,
+   "app_results": [],
+   "cgroups": {
+    "5162": {
+     "path": "/system.slice/docker-dcd44ef641a111ccb0598b61ad824e50178265dc4fa606138d513d99d6333d2e.scope",
+     "processes": [
+      "exe",
+      "gvisor_sentry",
+      "runsc-fd-parkin"
+     ]
+    }
+   },
+   "cgroups_not_counted": [
+    "/system.slice/containerd.service"
+   ],
+   "host_calls": {
+    "gvisor_sentry": {
+     "kill": 1,
+     "fgetxattr": 1,
+     "fchownat": 1,
+     "utimensat": 1,
+     "getppid": 1,
+     "setpriority": 2,
+     "newfstat": 2,
+     "sigaltstack": 2,
+     "sendmmsg": 2,
+     "clone": 3,
+     "seccomp": 3,
+     "prctl": 5,
+     "ppoll": 7,
+     "recvmmsg": 14,
+     "sched_yield": 32,
+     "wait4": 35,
+     "getpid": 45,
+     "readlinkat": 51,
+     "tgkill": 54,
+     "waitid": 58,
+     "fallocate": 73,
+     "ptrace": 101,
+     "read": 107,
+     "statx": 175,
+     "write": 202,
+     "madvise": 252,
+     "openat": 286,
+     "munmap": 543,
+     "mmap": 1152,
+     "epoll_pwait": 1267,
+     "nanosleep": 1271,
+     "ioctl": 3043,
+     "futex": 9395,
+     "pread64": 246993,
+     "rt_sigreturn": 249922
+    },
+    "runsc-fd-parkin": {
+     "ppoll": 1,
+     "close": 1,
+     "prctl": 2,
+     "munmap": 50
+    }
+   },
+   "host_calls_total": 515156,
+   "host_calls_total_raw_tracepoint": 515003,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  },
+  {
+   "runtime": "runsc-nodirectfs",
+   "workload": "fio",
+   "command": "fio --name=trace --filename=/data/trace-fio.dat --size=64m --rw=randread --bs=4k --ioengine=psync --direct=0 --invalidate=0 --runtime=1 --time_based --output-format=json",
+   "app_operations": 401043,
+   "app_results": [],
+   "cgroups": {
+    "5230": {
+     "path": "/system.slice/docker-64a2f3a870b74788680bf91ceb3d5c35ca26d5aabf52e4ebcad2ca2e48096039.scope",
+     "processes": [
+      "exe",
+      "runsc-fd-parkin"
+     ]
+    }
+   },
+   "cgroups_not_counted": [
+    "/system.slice/containerd.service"
+   ],
+   "host_calls": {
+    "exe": {
+     "getppid": 1,
+     "utimensat": 1,
+     "fgetxattr": 1,
+     "kill": 1,
+     "fchownat": 1,
+     "setpriority": 2,
+     "newfstat": 2,
+     "gettid": 2,
+     "sendmmsg": 2,
+     "rt_sigprocmask": 3,
+     "seccomp": 3,
+     "clone": 4,
+     "sigaltstack": 4,
+     "prctl": 5,
+     "ppoll": 8,
+     "recvmmsg": 16,
+     "sched_yield": 25,
+     "wait4": 35,
+     "readlinkat": 51,
+     "waitid": 58,
+     "read": 59,
+     "sendmsg": 65,
+     "recvmsg": 65,
+     "dup": 65,
+     "getpid": 81,
+     "close": 89,
+     "tgkill": 90,
+     "ptrace": 101,
+     "fallocate": 112,
+     "fcntl": 130,
+     "write": 154,
+     "statx": 175,
+     "madvise": 272,
+     "openat": 311,
+     "munmap": 724,
+     "epoll_pwait": 1324,
+     "mmap": 1373,
+     "rt_sigreturn": 1948,
+     "nanosleep": 2569,
+     "ioctl": 3787,
+     "futex": 9885,
+     "pread64": 401348
+    },
+    "runsc-fd-parkin": {
+     "close": 1,
+     "ppoll": 1,
+     "prctl": 2,
+     "munmap": 50
+    }
+   },
+   "host_calls_total": 425006,
+   "host_calls_total_raw_tracepoint": 425060,
+   "bpftrace_stderr": "WARNING: BPFTRACE_MAP_KEYS_MAX is deprecated. Use BPFTRACE_MAX_MAP_KEYS instead."
+  }
+ ]
+}
