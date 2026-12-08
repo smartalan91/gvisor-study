@@ -137,17 +137,20 @@ def main():
     colour = not args.no_colour
     check_environment([runtime for runtime, _, _ in scene["rows"]])
 
-    if not args.no_warmup:  # first-use costs (image unpacking) should not land on a shown row
-        for runtime, _, _ in scene["rows"]:
-            subprocess.run(["docker", "run", "--rm", f"--runtime={runtime}", IMAGE, "true"],
-                           capture_output=True, timeout=180)
-
     cell = VALUE_WIDTH + FACTOR_WIDTH
     print()
     print(paint(scene["title"], bold=True, enabled=colour))
     shown = docker_command("<runtime>", columns)
     print(paint("$ " + " ".join(shown[:-1]) + " " + shlex.quote(shown[-1]), dim=True, enabled=colour))
-    print()
+    print(flush=True)
+
+    # The title and the command stay on screen while one unshown container per runtime
+    # runs, so first-use costs (image unpacking) do not land on a shown row.
+    if not args.no_warmup:
+        for runtime, _, _ in scene["rows"]:
+            subprocess.run(["docker", "run", "--rm", f"--runtime={runtime}", IMAGE, "true"],
+                           capture_output=True, timeout=180)
+
     print(" " * LABEL_WIDTH + "".join(f"{HEADINGS[column]:>{cell}}" for column in columns))
 
     base = None
