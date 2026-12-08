@@ -68,8 +68,31 @@ wsl -d vt-gvisor -u root -- bash /mnt/c/<repo 路徑>/benchmark/run/build_image.
 
 ### Profiling
 
-- **設定對照**：逐一切換 gVisor 的 platform、syscall patching、directfs、rootfs overlay、網路模式，估計各元件貢獻的開銷。額外的 runtime 由 [`setup/04_ablation_runtimes.sh`](setup/04_ablation_runtimes.sh) 註冊。syscall patching 與 directfs 已有初步結果（見下方），完整的對照尚未進行。
-- **Host system call 統計**：比較 runc 容器與 gVisor Sentry 實際對 host kernel 發出的 system call 種類與次數。尚未進行。
+- **設定對照**：把 gVisor 的 syscall patching、directfs、rootfs overlay、netstack 一次關掉一個，各跑完整一輪，看每個功能省下多少成本。額外的 runtime 由 [`setup/04_ablation_runtimes.sh`](setup/04_ablation_runtimes.sh) 註冊。
+- **Host system call 統計**：用 bpftrace 在 host kernel 上計數，比較各 runtime 的容器做同一件事時，host 實際收到哪些 system call、各幾次。
+
+```powershell
+# 設定對照：約 45 分鐘，再整理成表和圖
+.\benchmark\tools\measure.ps1 -Name <名稱> -Runtimes runc,runsc,runsc-nopatch,runsc-nodirectfs,runsc-nooverlay,runsc-hostnet -NoPlot
+python benchmark\run\ablation.py benchmark\results\<名稱>
+
+# Host system call 統計：約 5 分鐘。第一次要先在有網路時安裝 bpftrace
+wsl -d vt-gvisor -u root -- bash /mnt/c/<repo 路徑>/benchmark/setup/05_tracing.sh
+.\benchmark\tools\trace.ps1 -Name <名稱> -Runtimes runc,runsc,runsc-kvm,kata,runsc-nopatch,runsc-nodirectfs
+```
+
+結果見下方的「Profiling 結果」。
+
+### 現場示範
+
+[`demo/demo.py`](demo/demo.py) 在各 runtime 下執行同一組測試程式，每跑完一個就印出一列，給 demo 影片用。每個測試只跑 1 秒，數字只用來示範，不用來引用。
+
+```powershell
+.\benchmark\tools\wsl-net.ps1 none        # 先切到量測模式
+.\benchmark\tools\demo.ps1 compare        # 四個 runtime：純運算、一次 system call、開 host 的檔案
+.\benchmark\tools\demo.ps1 switches       # gVisor 預設、關 syscall patching、關 directfs
+.\benchmark\tools\wsl-net.ps1 mirrored    # 結束後切回來
+```
 
 ## 第一輪結果（2026-12-03）
 
@@ -103,11 +126,11 @@ wsl -d vt-gvisor -u root -- bash /mnt/c/<repo 路徑>/benchmark/run/build_image.
 
 ### 還沒驗證的解釋
 
-以下是我們對結果的推測，引用時請標明未驗證。
+以下是我們對結果的推測，引用時請標明未驗證。前兩項在 12/8 的 host system call 統計裡確認了路徑，原因的最後一步仍未驗證。
 
-- KVM platform 在 page fault 與 host 檔案操作上比 systrap 慢，是因為這些操作會造成 VM exit，而我們在巢狀虛擬化下執行，VM exit 特別貴。gVisor 的 [Releasing Systrap](https://gvisor.dev/blog/2023/04/28/systrap-release/) 提到 KVM platform 在巢狀虛擬化下效能會明顯受影響，但沒有給數字。
+- KVM platform 在 page fault 與 host 檔案操作上比 systrap 慢，是因為這些操作會造成 VM exit，而我們在巢狀虛擬化下執行，VM exit 特別貴。已確認的部分：每個需要 host 的檔案操作，KVM platform 都多一次 `ioctl(KVM_RUN)`，也就是離開 guest mode 再進去一次。未驗證的部分：這一次來回在巢狀虛擬化下特別貴，沒有裸機可以比較。gVisor 的 [Releasing Systrap](https://gvisor.dev/blog/2023/04/28/systrap-release/) 提到 KVM platform 在巢狀虛擬化下效能會明顯受影響，但沒有給數字。
+- Kata 在 host 檔案上慢，是因為每個操作都要經過 virtiofs 到 host 上的 virtiofsd。已確認的部分：每次 open + close，host 上的 virtiofsd 要做 13.5 次 system call。未驗證的部分：時間是不是花在這裡。
 - Kata 的 system call 比 runc 快，是因為兩邊的 kernel 設定不同。已確認的部分：Kata guest kernel 的 `/sys/devices/system/cpu/vulnerabilities/` 顯示 Spectre 類的緩解措施都沒開（`Vulnerable`），WSL 的 kernel 則開著 Enhanced IBRS 等；Kata 預設不在 guest 內套用 seccomp（`disable_guest_seccomp = true`），而 runc 的容器有 Docker 預設的 seccomp profile。拿掉 seccomp profile 後 runc 的 `getppid()` 約 65 ns（非正式量測，沒有留下紀錄），所以 seccomp 只能解釋一小部分。
-- Kata 在 host 檔案上慢，是因為每個操作都要經過 virtiofs 到 host 上的 virtiofsd。
 - 關掉 directfs 不影響 image rootfs 上的 open + close，是因為 root mount 預設的 `--file-access=exclusive` 讓 Sentry 可以快取。
 
 ### 量測的限制
@@ -118,6 +141,38 @@ wsl -d vt-gvisor -u root -- bash /mnt/c/<repo 路徑>/benchmark/run/build_image.
 - 啟動時間包含 Docker 與 containerd 自己的時間。runc 也要 0.49 秒，gVisor 建立 sandbox 的成本可能被這段時間蓋過。
 - `fio` 讀寫的是 host page cache 裡的 256 MiB 檔案，量的是 I/O 路徑，不代表磁碟效能。
 - 網路測試的兩端在同一台機器上，沒有經過實體網卡。
+
+## Profiling 結果（2026-12-08）
+
+### 設定對照
+
+把 gVisor systrap 的功能一次關掉一個，和同一輪的預設值比。說明在 [`results/2026-12-08-ablation/README.md`](results/2026-12-08-ablation/README.md)，完整數字在同一個資料夾的 `summary.md`。
+
+![關掉各功能後相對於預設值的成本倍數](results/2026-12-08-ablation/figures/ablation.png)
+
+| 關掉的功能 | 變化最大的指標 | 沒有變的 |
+|---|---|---|
+| syscall patching | `getppid()` 741 ns 變 1.92 µs（2.6 倍）；`fio` 隨機讀寫剩 64% 到 68% | nginx、`iperf3` |
+| directfs | bind mount 上 open + close 4.50 µs 變 83.9 µs（19 倍） | 已開啟檔案的讀寫（`fio`）、rootfs、tmpfs |
+| rootfs overlay | rootfs 上建檔刪檔 22.7 µs 變 36.1 µs（1.6 倍）；開既有的檔案反而從 6.93 µs 變 2.97 µs | 其餘指標 |
+| netstack | `iperf3` 快 1.6 到 2.3 倍；nginx keep-alive 10.9K 變 20.6K req/s（1.9 倍） | 檔案、system call |
+
+最重要的一點：換成 host 的網路堆疊後，nginx 仍然只有 runc 的 16%。第一輪把 nginx 的差距歸因於 netstack，只對了一部分；剩下的差距來自哪裡還沒有驗證。
+
+### Host system call 統計
+
+說明在 [`results/2026-12-08-host-syscalls/README.md`](results/2026-12-08-host-syscalls/README.md)。表中是程式每做一次操作，host kernel 收到幾次 system call。
+
+| 程式做的事 | runc | gVisor systrap | gVisor KVM | Kata |
+|---|---|---|---|---|
+| 一次 `getppid` | 1 | 0.27（都是改寫不到的呼叫） | 0.001 | 0.0001 |
+| 一次 open + close，bind mount | 2 | 2.1 | 5.1 | 13.5 |
+| 一次 4 KiB 的 `pread`，bind mount | 1 | 1.05 | 4.1 | 0.12 |
+
+- runc 的容器發幾次 system call，host 就收到幾次。gVisor 與 Kata 的容器呼叫了幾百萬次 `getppid`，host 一次都沒有收到這個 system call。
+- systrap 改寫過的 system call 完全不進 host kernel。改寫不到的，每次讓 host 多處理一個 signal（一次 `rt_sigreturn`），這就是 746 ns 和 1.91 µs 的差別。
+- 關掉 directfs 後，每次 open + close 在 host 上從 2 次 system call 變成 15 次。
+- KVM platform 每個需要 host 的操作都多一次 `ioctl(KVM_RUN)`。
 
 ## 實驗環境
 
@@ -151,6 +206,8 @@ WSL2 本身是一台 Hyper-V VM，所以 `runsc-kvm` 與 `kata` 是在巢狀虛�
 bash setup/01_docker_gvisor.sh   # Docker Engine、gVisor，註冊 runsc 與 runsc-kvm
 bash setup/03_kata.sh            # Kata Containers，註冊 kata
 bash setup/02_smoke_test.sh runc runsc runsc-kvm kata
+bash setup/04_ablation_runtimes.sh   # 設定對照用的 runsc-nopatch 等四個 runtime
+bash setup/05_tracing.sh             # bpftrace，host system call 統計用
 ```
 
 `02_smoke_test.sh` 在每個 runtime 下各跑一個容器，印出容器看到的 kernel 版本並測試對外網路。gVisor 的容器會看到 `4.19.0-gvisor`，Kata 的容器會看到 guest kernel 的版本。
