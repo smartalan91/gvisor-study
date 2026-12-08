@@ -76,7 +76,7 @@ Young et al.（HotCloud '19）的數字已對照論文原文，整理在 `README
 ## 進行中
 
 - 12/8 的口頭報告已結束。投影片與講稿在 [`presentation/`](presentation/2026-12-08.md)。
-- Demo 影片（12/24 繳交）：現場示範的程式已完成（[`demo/demo.py`](demo/demo.py)，用法在 `README.md` 的「現場示範」）。兩段示範已實際執行並錄下輸出與時間（`demo/recordings/*.cast`），可以用 `demo/render.py` 畫成影片；這是重播，不是螢幕錄影。結果用的靜態圖是 `results/2026-12-08-ablation/figures/ablation.png` 與 `results/2026-12-08-host-syscalls/figures/getppid.png`。旁白待負責組員審閱並錄音。
+- Demo 影片（12/24 繳交）：現場示範的程式已完成（[`demo/demo.py`](demo/demo.py)，用法在 `README.md` 的「現場示範」）。兩段示範已實際執行並錄下輸出與時間（`demo/recordings/*.cast`），可以用 `demo/render.py` 畫成影片；這是重播，不是螢幕錄影。負責組員看過後決定不用重播的版本，改成自己螢幕錄影。結果用的靜態圖是 `results/2026-12-08-ablation/figures/ablation.png` 與 `results/2026-12-08-host-syscalls/figures/getppid.png`。旁白待負責組員審閱並錄音。
 - 報告時說「之後會把其他設定也逐一關掉」的部分已完成，就是上面的設定對照與 host system call 統計。
 
 ## 需要其他子題提供
