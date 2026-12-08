@@ -10,6 +10,10 @@
 
 六個設定、四種工作，共 24 次追蹤，沒有失敗。每一列的數字在 [`summary.md`](summary.md)，每個 system call 的次數在 `host_syscalls.json`。
 
+![容器呼叫 getppid 時 host kernel 收到的 system call](figures/getppid.png)
+
+這張圖由 `python benchmark\run\host_calls_figure.py benchmark\results\2026-12-08-host-syscalls` 產生。
+
 ## 方法
 
 程式是 [`run/host_syscalls.py`](../../run/host_syscalls.py)。
