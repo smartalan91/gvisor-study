@@ -140,8 +140,9 @@ def main():
     cell = VALUE_WIDTH + FACTOR_WIDTH
     print()
     print(paint(scene["title"], bold=True, enabled=colour))
-    shown = docker_command("<runtime>", columns)
-    print(paint("$ " + " ".join(shown[:-1]) + " " + shlex.quote(shown[-1]), dim=True, enabled=colour))
+    shown = docker_command("<runtime>", columns)  # on two lines, so that it fits in a large font
+    print(paint("$ " + " ".join(shown[:-3]) + " \\", dim=True, enabled=colour))
+    print(paint("      " + " ".join(shown[-3:-1]) + " " + shlex.quote(shown[-1]), dim=True, enabled=colour))
     print(flush=True)
 
     # The title and the command stay on screen while one unshown container per runtime

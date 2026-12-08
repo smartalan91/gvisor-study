@@ -17,10 +17,16 @@ The four runtimes: pure compute, one system call, opening a file on the host.
 .EXAMPLE
 .\benchmark\tools\demo.ps1 switches
 gVisor with syscall patching or directfs switched off.
+
+.EXAMPLE
+.\benchmark\tools\demo.ps1 compare -Record
+Also saves the output with its timing as benchmark\demo\recordings\compare.cast.
+demo/render.py turns that file into a video.
 #>
 param(
     [Parameter(Mandatory)][ValidateSet('compare', 'switches')][string]$Scene,
-    [string]$Distro = 'vt-gvisor'
+    [string]$Distro = 'vt-gvisor',
+    [switch]$Record
 )
 $ErrorActionPreference = 'Stop'
 $env:WSL_UTF8 = '1'
@@ -29,4 +35,10 @@ $env:WSL_UTF8 = '1'
 $bench = Split-Path $PSScriptRoot -Parent
 # C:\a\b -> /mnt/c/a/b
 $linuxBench = '/mnt/' + $bench.Substring(0, 1).ToLower() + $bench.Substring(2).Replace('\', '/')
-wsl.exe -d $Distro -u root -- python3 -u "$linuxBench/demo/demo.py" $Scene
+if ($Record) {
+    New-Item -ItemType Directory -Force (Join-Path $bench 'demo\recordings') | Out-Null
+    wsl.exe -d $Distro -u root -- python3 -u "$linuxBench/demo/record.py" "$linuxBench/demo/recordings/$Scene.cast" `
+        -- python3 -u "$linuxBench/demo/demo.py" $Scene
+} else {
+    wsl.exe -d $Distro -u root -- python3 -u "$linuxBench/demo/demo.py" $Scene
+}

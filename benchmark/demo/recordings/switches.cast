@@ -1,0 +1,11 @@
+{"version": 2, "width": 110, "height": 22, "timestamp": 1796730975, "title": "python3 -u /mnt/c/Users/smart/Desktop/VT/final/benchmark/demo/demo.py switches"}
+[0.239, "o", "\r\n"]
+[0.24, "o", "\u001b[1mgVisor systrap with one feature switched off\u001b[0m\r\n\u001b[2m$ docker run --rm --runtime=<runtime> --cpus 2 --memory 2g -v /var/lib/vtbench/vol:/data vt-bench:latest \\\u001b[0m\r\n\u001b[2m      sh -c 'syscall_bench 1 && files_bench openclose /data/testfile bind 1'\u001b[0m\r\n\r\n"]
+[1.805, "o", "                             one system call    open a host file\r\n"]
+[1.806, "o", "\u001b[1;38;2;0;184;148mdefault                 \u001b[0m"]
+[5.323, "o", "       780 ns             4.64 µs       \r\n"]
+[5.324, "o", "\u001b[1;38;2;138;138;138msyscall patching off    \u001b[0m"]
+[8.816, "o", "      1.95 µs\u001b[38;2;138;138;138m   2.5×\u001b[0m      6.94 µs\u001b[38;2;138;138;138m   1.5×\u001b[0m\r\n"]
+[8.816, "o", "\u001b[1;38;2;138;138;138mdirectfs off            \u001b[0m"]
+[12.351, "o", "       797 ns\u001b[38;2;138;138;138m   1.0×\u001b[0m      87.0 µs\u001b[38;2;138;138;138m    19×\u001b[0m\r\n\r\n\u001b[2m× = compared with the first row (default). Short runs; the measured medians are in benchmark/results/.\u001b[0m"]
+[12.351, "o", "\r\n"]

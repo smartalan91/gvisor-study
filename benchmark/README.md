@@ -94,6 +94,13 @@ wsl -d vt-gvisor -u root -- bash /mnt/c/<repo 路徑>/benchmark/setup/05_tracing
 .\benchmark\tools\wsl-net.ps1 mirrored    # 結束後切回來
 ```
 
+加上 `-Record` 會把輸出和每一段出現的時間存成 `demo/recordings/<場景>.cast`（asciicast 格式），[`demo/render.py`](demo/render.py) 再把它畫成 1080p 的影片。這樣做出來的影片是把實際的輸出照實際的時間重播，不是螢幕錄影。`render.py` 需要 Pillow 與 ffmpeg。
+
+```powershell
+.\benchmark\tools\demo.ps1 compare -Record
+python benchmark\demo\render.py benchmark\demo\recordings\compare.cast benchmark\demo\recordings\compare.mp4
+```
+
 ## 第一輪結果（2026-12-03）
 
 四個 runtime 共 500 筆量測，沒有失敗的。完整數字在 [`results/2026-12-03-round1/summary.md`](results/2026-12-03-round1/summary.md)，分項的圖在同一個資料夾的 `figures/`。

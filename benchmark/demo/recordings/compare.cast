@@ -1,0 +1,13 @@
+{"version": 2, "width": 110, "height": 22, "timestamp": 1796730950, "title": "python3 -u /mnt/c/Users/smart/Desktop/VT/final/benchmark/demo/demo.py compare"}
+[0.403, "o", "\r\n"]
+[0.404, "o", "\u001b[1mSame image, same test programs, four runtimes\u001b[0m\r\n\u001b[2m$ docker run --rm --runtime=<runtime> --cpus 2 --memory 2g -v /var/lib/vtbench/vol:/data vt-bench:latest \\\u001b[0m\r\n\u001b[2m      sh -c 'cpu_bench 20 && syscall_bench 1 && files_bench openclose /data/testfile bind 1'\u001b[0m\r\n\r\n"]
+[4.777, "o", "                                pure compute     one system call    open a host file\r\n"]
+[4.779, "o", "\u001b[1;38;2;37;125;224mrunc                    \u001b[0m"]
+[9.296, "o", "       0.58 s             75.4 ns              806 ns       \r\n"]
+[9.296, "o", "\u001b[1;38;2;0;184;148mgVisor systrap          \u001b[0m"]
+[13.382, "o", "       0.59 s\u001b[38;2;0;184;148m   1.0×\u001b[0m       776 ns\u001b[38;2;0;184;148m    10×\u001b[0m      4.65 µs\u001b[38;2;0;184;148m   5.8×\u001b[0m\r\n"]
+[13.382, "o", "\u001b[1;38;2;244;114;48mgVisor KVM              \u001b[0m"]
+[17.474, "o", "       0.59 s\u001b[38;2;244;114;48m   1.0×\u001b[0m       396 ns\u001b[38;2;244;114;48m   5.3×\u001b[0m      15.3 µs\u001b[38;2;244;114;48m    19×\u001b[0m\r\n"]
+[17.474, "o", "\u001b[1;38;2;106;76;226mKata Containers         \u001b[0m"]
+[25.054, "o", "       0.59 s\u001b[38;2;106;76;226m   1.0×\u001b[0m      45.1 ns\u001b[38;2;106;76;226m  0.60×\u001b[0m      90.4 µs\u001b[38;2;106;76;226m   112×\u001b[0m\r\n\r\n"]
+[25.054, "o", "\u001b[2m× = compared with the first row (runc). Short runs; the measured medians are in benchmark/results/.\u001b[0m\r\n"]
