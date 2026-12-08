@@ -270,11 +270,23 @@ def ink_on(rgba):
     return "#ffffff" if luminance < 0.3 else INK
 
 
-def overview_figure(path, values, units, rows):
-    groups = [(name, [m for m in metrics if values.get(m, {}).get("runc")])
+OVERVIEW_WORDS = {
+    "title": "各 runtime 相對於 runc 的成本倍數",
+    "subtitle": "大於 1 表示比 runc 慢或占用更多；吞吐量類的指標用 runc ÷ 該 runtime 計算。各次量測的中位數。",
+    "base": "runc 的量測值",
+    "scale": ("比 runc 好", "1×（同 runc）", "比 runc 差"),
+}
+
+
+def overview_figure(path, values, units, rows, base=RUNTIMES[0], columns=RUNTIMES[1:], words=OVERVIEW_WORDS):
+    """A table of cost factors: each column's median against the base's, coloured by size.
+
+    base and columns are (key, label, colour) triples; a column without a colour gets no dot.
+    """
+    groups = [(name, [m for m in metrics if values.get(m, {}).get(base[0])])
               for name, metrics in rows]
     groups = [(name, metrics) for name, metrics in groups if metrics]
-    others = [rt for rt in RUNTIMES[1:] if any(rt[0] in values[m] for _, ms in groups for m in ms)]
+    others = [rt for rt in columns if any(rt[0] in values[m] for _, ms in groups for m in ms)]
     if not groups or not others:
         return False
 
@@ -293,18 +305,17 @@ def overview_figure(path, values, units, rows):
 
     def swatch_before(text, colour):
         """A colour dot just left of a piece of text: the mark that names the series."""
-        left = text.get_window_extent(renderer).x0 / fig.dpi
-        ax.add_patch(Circle((left - 0.13, text.get_position()[1]), 0.05, color=colour))
+        if colour:
+            left = text.get_window_extent(renderer).x0 / fig.dpi
+            ax.add_patch(Circle((left - 0.13, text.get_position()[1]), 0.05, color=colour))
 
-    ax.text(x_label, height - 0.35, "各 runtime 相對於 runc 的成本倍數", fontsize=13,
+    ax.text(x_label, height - 0.35, words["title"], fontsize=13,
             fontweight="bold", color=INK, va="center")
-    ax.text(x_label, height - 0.66,
-            "大於 1 表示比 runc 慢或占用更多；吞吐量類的指標用 runc ÷ 該 runtime 計算。各次量測的中位數。",
-            fontsize=8.5, color=INK2, va="center")
+    ax.text(x_label, height - 0.66, words["subtitle"], fontsize=8.5, color=INK2, va="center")
 
     y = height - top_h - head_h / 2
-    swatch_before(ax.text(x_base, y, "runc 的量測值", fontsize=9, color=INK, va="center",
-                          ha="right"), RUNTIMES[0][2])
+    swatch_before(ax.text(x_base, y, words["base"], fontsize=9, color=INK, va="center",
+                          ha="right"), base[2])
     for i, (_, label, colour) in enumerate(others):
         swatch_before(ax.text(x_cells + (i + 0.5) * cell_w + 0.09, y, label, fontsize=9,
                               color=INK, va="center", ha="center"), colour)
@@ -315,16 +326,16 @@ def overview_figure(path, values, units, rows):
                 color=INK2, va="center")
         y -= group_h
         for metric in metrics:
-            base = statistics.median(values[metric]["runc"])
+            reference = statistics.median(values[metric][base[0]])
             mid = y - row_h / 2
             ax.text(x_label + 0.12, mid, METRICS[metric][0], fontsize=9.5, color=INK, va="center")
-            ax.text(x_base, mid, fmt(base, units[metric]), fontsize=9, color=INK2,
+            ax.text(x_base, mid, fmt(reference, units[metric]), fontsize=9, color=INK2,
                     va="center", ha="right")
             for i, (key, _, _) in enumerate(others):
                 samples = values[metric].get(key)
                 if not samples:
                     continue
-                factor = cost_factor(metric, statistics.median(samples), base)
+                factor = cost_factor(metric, statistics.median(samples), reference)
                 colour = cost_colour(factor)
                 # 0.03 in of surface on each side separates neighbouring cells
                 ax.add_patch(Rectangle((x_cells + i * cell_w + 0.03, y - row_h + 0.03),
@@ -338,12 +349,13 @@ def overview_figure(path, values, units, rows):
     x0, x1, y0, y1 = x_cells + 0.03, width - 0.33, 0.52, 0.64
     ax.imshow(np.linspace(0, 1, 256)[None, :], extent=(x0, x1, y0, y1), cmap=DIVERGING,
               aspect="auto", interpolation="bilinear")
-    for exponent, text in ((-6, "1/64×"), (-3, "1/8×"), (0, "1×（同 runc）"), (3, "8×"), (6, "64× 以上")):
+    better, same, worse = words["scale"]
+    for exponent, text in ((-6, "1/64×"), (-3, "1/8×"), (0, same), (3, "8×"), (6, "64× 以上")):
         x = x0 + (exponent + FULL_SCALE) / (2 * FULL_SCALE) * (x1 - x0)
         align = "left" if exponent == -6 else "right" if exponent == 6 else "center"
         ax.text(x, y0 - 0.14, text, fontsize=8, color=INK2, va="center", ha=align)
-    ax.text(x0, y1 + 0.14, "比 runc 好", fontsize=8, color=INK2, va="center", ha="left")
-    ax.text(x1, y1 + 0.14, "比 runc 差", fontsize=8, color=INK2, va="center", ha="right")
+    ax.text(x0, y1 + 0.14, better, fontsize=8, color=INK2, va="center", ha="left")
+    ax.text(x1, y1 + 0.14, worse, fontsize=8, color=INK2, va="center", ha="right")
     ax.text(x_label, 0.58, "每個容器限制 2 CPU、2 GiB。", fontsize=8, color=INK2, va="center")
 
     ax.set_xlim(0, width)
@@ -380,16 +392,19 @@ def write_table(path, values, units, title):
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
+def use_chinese_font():
+    """Use a typeface that has Chinese glyphs: the first of these that is installed."""
+    installed = {f.name for f in font_manager.fontManager.ttflist}
+    wanted = ["Microsoft JhengHei", "PingFang TC", "Heiti TC", "Noto Sans CJK TC", "Noto Sans TC"]
+    plt.rcParams["font.family"] = [f for f in wanted if f in installed][:1] + ["DejaVu Sans"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("results", type=Path, help="directory holding records.jsonl")
     args = parser.parse_args()
 
-    # Use a typeface that has Chinese glyphs: the first of these that is installed.
-    installed = {f.name for f in font_manager.fontManager.ttflist}
-    wanted = ["Microsoft JhengHei", "PingFang TC", "Heiti TC", "Noto Sans CJK TC", "Noto Sans TC"]
-    plt.rcParams["font.family"] = [f for f in wanted if f in installed][:1] + ["DejaVu Sans"]
-
+    use_chinese_font()
     values, units = load(args.results)
     figures = args.results / "figures"
     figures.mkdir(exist_ok=True)

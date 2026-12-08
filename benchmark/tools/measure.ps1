@@ -19,10 +19,18 @@ Full run, about 35 minutes.
 .EXAMPLE
 .\benchmark\tools\measure.ps1 -Name try -Quick
 Short run, about 4 minutes. Checks that everything works; too short to quote numbers from.
+
+.EXAMPLE
+.\benchmark\tools\measure.ps1 -Name 2026-12-08-ablation -Runtimes runc,runsc,runsc-nopatch -NoPlot
+Measure other registered runtimes, here gVisor with one feature switched off
+(setup/04_ablation_runtimes.sh registers them). plot.py only knows the four standard
+runtimes, so skip it and summarise with run/ablation.py instead.
 #>
 param(
     [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9._-]+$')][string]$Name,
     [switch]$Quick,
+    [string[]]$Runtimes,
+    [switch]$NoPlot,
     [string]$Distro = 'vt-gvisor'
 )
 $ErrorActionPreference = 'Stop'
@@ -37,6 +45,7 @@ $linuxBench = '/mnt/' + $bench.Substring(0, 1).ToLower() + $bench.Substring(2).R
 $linuxOut = "/var/lib/vtbench/results/$Name"
 $benchArgs = @('python3', '-u', "$linuxBench/run/bench.py", '--out', $linuxOut)
 if ($Quick) { $benchArgs += '--quick' }
+if ($Runtimes) { $benchArgs += @('--runtimes', ($Runtimes -join ',')) }
 
 $netTool = Join-Path $PSScriptRoot 'wsl-net.ps1'
 $benchExit = 1
@@ -54,5 +63,5 @@ finally {
 }
 if ($benchExit -ne 0) { throw "bench.py exited with code $benchExit; nothing was copied." }
 
-python (Join-Path $bench 'run\plot.py') $dest
+if (-not $NoPlot) { python (Join-Path $bench 'run\plot.py') $dest }
 "Results: $dest"

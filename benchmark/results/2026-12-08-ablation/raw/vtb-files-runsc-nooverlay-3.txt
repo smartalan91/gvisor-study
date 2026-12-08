@@ -1,0 +1,6 @@
+{"bench":"files_openclose_rootfs","ops":674100,"seconds":2.000193,"ns_per_op":2967.2}
+{"bench":"files_openclose_bind","ops":443300,"seconds":2.000166,"ns_per_op":4512.0}
+{"bench":"files_openclose_tmpfs","ops":699900,"seconds":2.000114,"ns_per_op":2857.7}
+{"bench":"files_createunlink_rootfs","ops":55380,"seconds":2.000103,"ns_per_op":36116.0}
+{"bench":"files_createunlink_bind","ops":60400,"seconds":2.000325,"ns_per_op":33118.0}
+{"bench":"files_createunlink_tmpfs","ops":63660,"seconds":2.000321,"ns_per_op":31421.9}
