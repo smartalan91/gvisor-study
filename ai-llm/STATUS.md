@@ -1,6 +1,6 @@
 # gVisor 在 AI / LLM 的應用：狀態
 
-最後更新：2026-12-06
+最後更新：2026-12-16
 
 ## 可以引用的結論
 
@@ -50,7 +50,7 @@ PSS 量的是 WSL2 Ubuntu 端單一容器的 shim 與後代程序；0 代表該�
 
 - 本輪實驗 A（效能與正確性）、B（工具權限）均已完成，執行步驟與限制在 [`README.md`](README.md)。
 - 2026-12-06：組員要求透過新分支 `ai-llm/experiments-round1` 推送並合併至 main；本輪整合包含實驗程式、正式結果、圖表與 AI 使用紀錄。
-- 12/8 口頭報告講稿已依組員的現場版投影片整理，以騰訊案例帶入，涵蓋六輪效能與 Sandbox 管理實驗及 Qwen demo。組員待試講。[上台講稿](presentation/2026-12-08.md)
+- 12/8 口頭報告的講稿與投影片已整理入庫。講稿涵蓋騰訊案例、六輪效能與 Sandbox 管理實驗、Qwen demo 和十題備用問答。[上台講稿](presentation/2026-12-08.md)、[PowerPoint 投影片](presentation/AI%20LLM.pptx)
 - 12/24 的 AI／LLM demo 段落已完成。約 34 秒的 Ubuntu（WSL2）終端機螢幕錄影，呈現 Qwen 和 gVisor systrap 實跑的指令、模型選工具、保存 JSON、回收原容器、新容器接續與驗證結果。待全組剪入合輯，組員獨立重跑待確認。[終端機錄影 MP4](presentation/2026-12-24-qwen-demo.mp4)。
 - 選做但未執行：離線 pip 安裝、checkpoint/restore、GPU / 模型推論。
 - 初次 smoke run 因 runner 大量輸出時的清理順序錯誤而中止；保留 [`NOTES.md`](results/2026-12-06-kvm-smoke/NOTES.md)。修正後的實測檢查在 [`results/2026-12-06-runner-fix/`](results/2026-12-06-runner-fix/)，不把試跑當正式效能資料。
