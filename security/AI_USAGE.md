@@ -1,8 +1,8 @@
 # AI 工具使用說明（security 子題）
 
-工具：Claude（claude.ai，模型 Claude Opus 5.5）與 ChatGPT。
+工具：Claude（claude.ai，模型 Claude Opus 5.5）、Claude Code（模型 Claude Opus 5.6，2026-12-24 起）與 ChatGPT。
 
-分工原則：題目方向、要不要做某個實驗、結果怎麼解讀由負責組員決定；實驗規劃、指令、文件初稿由 AI 產生，組員在 VM 裡親自執行所有實驗並截圖。
+分工原則：題目方向、要不要做某個實驗、結果怎麼解讀由負責組員決定；實驗規劃、指令、文件初稿由 AI 產生，組員在 VM 裡親自執行所有實驗並截圖。例外是 2026-12-24 的 AI agent 攻擊者實驗，由 Claude Code 執行。
 
 以下依對話紀錄整理，標「待確認」的部分請負責組員補充或修正。
 
@@ -19,3 +19,4 @@
 | 2026-12-06 | Claude 從頭講解 gVisor 的原理與每個實驗的意義，出小測驗確認理解。依組員的回饋，把報告改成以 AI agent 為動機的開場，加上「攻擊者闖四關」的結構，並提出 12/24 demo 讓 AI 扮演攻擊者。 | 對照評分標準，認為原本的報告動機與創意不足，要求改版。 |
 | 2026-12-06 | 組員認為實驗太淺，Claude 提出從 host kernel 這一側追蹤 system call 的實驗，撰寫 `splice-test.c` 與 `run_trace.sh`。Claude 嘗試透過電腦操作在 VM 中執行，但誤開了另一個 VMware 視窗而中止。之後解讀結果，更新 README、STATUS、講稿與表格圖。 | 決定拿掉過度授權的實驗、採用 host kernel 追蹤實驗；在 VM 中親自執行腳本並截圖（Fig. 19）。 |
 | 2026-12-06 | Claude 設計 AI 攻擊者實驗：撰寫 prompt（`PROMPT.md`），扮演攻擊者依 prompt 產生 `recon.sh`，並撰寫在三個環境執行與評分的工具；以假資料測試評分流程。解讀結果時，指出評分程式把 runc 的日誌行數誤判為未洩漏。 | 要求把開場預告的 AI 攻擊者實驗做完；在 VM 中親自執行兩輪（預設權限、CAP_SYSLOG）並截圖（Fig. 20、21）。 |
+| 2026-12-24 | Claude Code 指出原本的 AI 攻擊者只是 AI 寫的固定腳本。之後建立 OrbStack 測試環境，撰寫 agent 迴圈與評分程式（`experiments/ai_agent_attacker/`），執行 12 次正式實驗並更新文件。試跑後修正兩個評分問題：硬碟清單的標準答案不完整；gVisor 顯示了真的記憶體總量但 agent 不相信，原本被算成隱藏。Claude 同時也是實驗中的攻擊者。 | 要求改成真的由 agent 攻擊，並比較 runc 與 runsc 洩漏的資訊；要求 gVisor 版本維持不變；同意放進本資料夾並 push。組員尚未獨立重跑。 |

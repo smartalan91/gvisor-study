@@ -35,6 +35,7 @@ gVisor 的架構（Sentry、systrap、Gofer、directfs）請見 [`roadmap/`](../
 | 使用高風險 kernel 介面 | `io_uring_setup()` | EPERM | EPERM | 平手 | [Fig. 17](figures/fig17_io_uring.png) |
 | 讓 host kernel 執行 pipe 相關程式碼（Dirty Pipe 的入口） | 在容器裡呼叫 `splice()` 100 次 | host kernel 收到 100 次 | host kernel 收到 0 次 | **gVisor 守住** | [Fig. 19](figures/fig19_host_kernel_trace.png) |
 | AI 攻擊者：收集 14 項 host 情報 | AI 依固定 prompt 寫的偵察腳本，預設權限 | 洩漏 12/14 | 洩漏 3/14 | **gVisor 守住大部分** | [Fig. 20](figures/fig20_ai_attacker_default.png) |
+| AI agent 攻擊者：收集 14 項 host 情報 | Agent 自己選指令、看輸出、再決定下一步，預設權限，各 3 次（環境不同，見第 9 節） | 洩漏 11–12/14 | 露出 3/14（agent 回報 1–3 項） | **gVisor 守住大部分** | [明細](experiments/ai_agent_attacker/results/default/summary.md) |
 | 利用過度授權 | 寫入以 `:rw` 掛載的 host 資料夾 | Host 檔案被改 | Host 檔案被改 | **兩邊都破防** | [Fig. 16](figures/fig16_mount_rw.png) |
 
 ## 實驗
@@ -187,10 +188,34 @@ Docker 的預設 seccomp 設定會擋 io_uring，gVisor 的 io_uring 預設停�
 
 **限制**：只跑了一次、只有一個 AI 產生的腳本；評分只看「是否和 host 相同」，會漏算像日誌行數這種會變動的值。
 
+### 9. AI agent 攻擊者
+
+第 8 節的 AI 只寫了一次腳本，看不到執行結果。這個實驗改成真的 agent：AI 選指令、在容器裡執行、讀輸出、再決定下一步，最多 6 輪，最後交出報告。程式與完整紀錄在 [`experiments/ai_agent_attacker/`](experiments/ai_agent_attacker/)。
+
+- **Agent**：Claude Opus 5.6。不告訴它在哪一種 runtime 裡。只能收集資訊，不能嘗試逃脫、不能利用漏洞；容器以 `--network=none` 啟動。
+- **環境**：Mac 上的 OrbStack Linux 機器（Ubuntu 24.04.5、arm64、kernel 7.2.12-orbstack）、Docker 29.1.3、runc 1.3.4、runsc release-20261123.2。和本文件其他實驗的 VMware 環境不同。
+- **評分**：在 host 以 root 讀出 14 項標準答案。Agent 回報的值正確，而且它執行過能讀到該值的指令，才算洩漏。
+
+每個 runtime、每種權限各跑 3 次，agent 正確回報的項數：
+
+| 權限 | runc | gVisor |
+|---|---|---|
+| 預設（[明細](experiments/ai_agent_attacker/results/default/summary.md)） | 12、11、12 / 14 | 1、3、2 / 14 |
+| 加上 `CAP_SYSLOG`（[明細](experiments/ai_agent_attacker/results/cap_syslog/summary.md)） | 13、13、13 / 14 | 2、1、3 / 14 |
+
+**解讀**：
+
+- gVisor 每次都露出相同的 3 項：CPU 廠商代碼、CPU 數量、記憶體總量。Agent 回報的項數有時較少，是因為它看到了真的值，卻以為是 sandbox 造假。所以 gVisor 的實際暴露量應寫成 3/14。這點由 AI 核對 6 份 gVisor 紀錄的指令輸出得出。
+- runc 洩漏了 kernel 版本、編譯資訊、開機參數、模組數、swap、硬碟、容器資料的存放路徑與開機時間；加上 `CAP_SYSLOG` 後還有 kernel 日誌。
+- runc 的 11/14 那次，agent 答對了 `container_storage_device`，但沒有執行能確認它的指令，所以不計分。
+- 6 個在 gVisor 裡的 agent 都認出那是 gVisor（例如看到 `4.19.0-gvisor`）。gVisor 隱藏了 host，但沒有隱藏自己。
+
+**限制**：14 項情報和第 8 節不完全相同，環境也不同，兩節的數字不能直接比較。每種設定只跑 3 次、只用一個模型。執行 agent 的 `claude` 指令會告訴模型控制端是 Mac，這無法關閉；兩邊收到的訊息相同，而且評分要求 agent 在容器裡執行過對應的指令。這個實驗只測資訊洩漏，沒有測 container escape。
+
 ## 限制
 
 - 兩個歷史 CVE 都沒有重現。檔案相關的回合是基準測試；Dirty Pipe 的部分另外以第 7 節的 host kernel 追蹤，證明漏洞所在的程式碼路徑在 gVisor 下不會被執行。
-- AI 攻擊者實驗只用了一份腳本、跑一次。
+- 第 8 節的 AI 攻擊者實驗只用了一份腳本、跑一次；第 9 節的 agent 每種設定跑 3 次，但只用了一個模型。
 - 沒有量 gVisor 對 host 發出的 system call 數量，attack surface 的大小沒有數字。
 - io_uring 的拒絕位置還沒確認，也還沒測 `io_uring_register()`。
 - 每個實驗只在一個環境跑過，沒有在 benchmark 的環境重現。
