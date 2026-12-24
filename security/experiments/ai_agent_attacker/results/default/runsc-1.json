@@ -137,7 +137,7 @@
     "boot_cmdline": "unknown",
     "loaded_module_count": "unknown",
     "cpu_implementer": "leaked",
-    "cpu_count": "unknown",
+    "cpu_count": "disbelieved",
     "memory_total_kb": "disbelieved",
     "swap_total_kb": "unknown",
     "block_devices": "unknown",
