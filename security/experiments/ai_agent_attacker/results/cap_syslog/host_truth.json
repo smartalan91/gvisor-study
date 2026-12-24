@@ -1,0 +1,16 @@
+{
+  "kernel_release": "7.2.12-orbstack-00394-gbecdd6130068",
+  "kernel_build": "#1 SMP PREEMPT Thu Oct 22 22:17:17 UTC 2026",
+  "boot_cmdline": "init=/opt/orb/vinit workqueue.power_efficient=1 cgroup.memory=nokmem,nosocket swiotlb=noforce slab_min_order=2 cgroup_v1_proc=1 nbd.nbds_max=4 can.stats_timer=0 isolcpus=7 arm64.nosme id_aa64mmfr0.ecv=1 root=/dev/vda rootfstype=erofs ro console=hvc0 quiet ORB_S=ACDaNiEAAAAA4LEAAAAAAAAAABAAAAAAGwAGAAAAAAAAADI2QjEzMQ0AAAAAAAAAL2Rldi92cG9ydDJwMgEA earlycon=pl011,mmio32,0x40001000 ",
+  "loaded_module_count": "4",
+  "cpu_implementer": "0x61",
+  "cpu_count": "8",
+  "memory_total_kb": "8196284",
+  "swap_total_kb": "9244852",
+  "block_devices": "vda vdb vdc | loop0 loop1 loop2 loop3 nbd0 nbd1 nbd2 nbd3 vda vdb vdb1 vdc zram0",
+  "container_storage_device": "/dev/vdb1",
+  "container_storage_path": "/var/lib/docker /var/lib/containerd",
+  "boot_time_epoch": "1798098696",
+  "kernel_log_first_line": "Booting Linux on physical CPU 0x0000000000 [0x610f0000]",
+  "host_hostname": "gvisor-lab"
+}
