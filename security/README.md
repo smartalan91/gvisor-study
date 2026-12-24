@@ -1,6 +1,31 @@
 # gVisor 攻防
 
-從攻擊者的角度比較一般容器（runc）和 gVisor（runsc）：容器裡的程式想取得 host 的資訊或資源時，哪些被 gVisor 擋下，哪些兩邊都擋，哪些兩邊都擋不住。12/8 報告的投影片內容與講稿見 [報告草稿](presentation/2026-12-08.md)。
+從攻擊者的角度比較一般容器（runc）和 gVisor（runsc）：容器裡的程式想取得 host 的資訊或資源時，哪些被 gVisor 擋下，哪些兩邊都擋，哪些兩邊都擋不住。
+
+## 重點結論
+
+- **gVisor 擋住對 host kernel 的偵察與接觸。** 容器裡看到的是 Sentry 提供的 kernel 版本與日誌；容器呼叫 `splice()` 100 次，host kernel 收到 0 次，runc 則是 100 次。
+- **AI agent 自己找 host 情報時（預設權限），14 項中 runc 洩漏 11 到 12 項，gVisor 露出 3 項**（CPU 廠商代碼、CPU 數量、記憶體總量）。
+- **gVisor 不能取代最小權限。** 以可寫方式掛載的 host 資料夾，兩邊都能修改。
+- **io_uring 在 gVisor 有兩層阻擋**：Docker 的 seccomp 設定，以及 gVisor 本身預設不提供。
+
+Demo 影片：[AI agent 攻擊者，71 秒，無旁白](presentation/2026-12-24-ai-agent-demo.mp4)。
+
+![AI agent 攻擊者的執行結果](figures/ai_agent_demo_result.png)
+
+## 內容索引
+
+| 位置 | 內容 |
+|---|---|
+| [`STATUS.md`](STATUS.md) | 可以引用的結論、未驗證的部分 |
+| [`AI_USAGE.md`](AI_USAGE.md) | AI 做了什麼、組員決定和驗證了什麼 |
+| [`experiments/host_trace/`](experiments/host_trace/) | 從 host kernel 追蹤 system call（第 7 節） |
+| [`experiments/ai_attacker/`](experiments/ai_attacker/) | AI 寫的偵察腳本（第 8 節） |
+| [`experiments/ai_agent_attacker/`](experiments/ai_agent_attacker/) | 自己決定下一步的 AI agent 與完整紀錄（第 9 節） |
+| [`experiments/io_uring/`](experiments/io_uring/) | io_uring 被哪一層擋下（第 6 節） |
+| [`figures/`](figures/) | 實驗截圖與表格圖 |
+| [`presentation/`](presentation/2026-12-08.md) | 12/8 報告內容與講稿、12/24 demo 影片 |
+| [`Experiment_record.docx`](Experiment_record.docx) | 第 1 到 6 節的原始實驗紀錄 |
 
 gVisor 的架構（Sentry、systrap、Gofer、directfs）請見 [`roadmap/`](../roadmap/README.md#gvisor-如何隔離容器)，這裡不重複。
 
@@ -21,6 +46,8 @@ gVisor 的架構（Sentry、systrap、Gofer、directfs）請見 [`roadmap/`](../
 | runsc | release-20261123.2，預設 systrap platform |
 | Container image | `ubuntu:24.04` |
 
+以上是第 1 到 8 節的環境。第 9 節與第 6 節的 seccomp 對照在另一台機器執行：Mac 上的 OrbStack Linux 機器，Ubuntu 24.04.5、arm64、kernel 7.2.12-orbstack、Docker 29.1.3、runc 1.3.4，runsc 版本相同。
+
 和 [`benchmark/`](../benchmark/STATUS.md) 的環境不同（他們是 WSL2、kernel 6.6.87.2、runsc release-20261130.0）。這裡的結果是「成功或失敗」的行為比較，不是效能數字，不能和 benchmark 的數字放在一起比較。
 
 ## 結果總覽
@@ -32,7 +59,7 @@ gVisor 的架構（Sentry、systrap、Gofer、directfs）請見 [`roadmap/`](../
 | 讀取 host kernel log | 預設權限執行 `dmesg` | Operation not permitted | Operation not permitted | 平手 | [Fig. 9](figures/fig09_dmesg_default.png) |
 | 讀取未共享的 host 檔案 | 直接存取 host 路徑 | No such file or directory | No such file or directory | 平手 | [Fig. 13](figures/fig13_host_file_isolation.png) |
 | 修改唯讀檔案 | 寫入唯讀掛載的檔案 | Read-only file system | Permission denied | 平手 | [Fig. 14](figures/fig14_readonly_file.png) |
-| 使用高風險 kernel 介面 | `io_uring_setup()` | EPERM | EPERM | 平手 | [Fig. 17](figures/fig17_io_uring.png) |
+| 使用高風險 kernel 介面 | `io_uring_setup()` | EPERM | EPERM | 平手（擋下的層數不同，見第 6 節） | [Fig. 17](figures/fig17_io_uring.png) |
 | 讓 host kernel 執行 pipe 相關程式碼（Dirty Pipe 的入口） | 在容器裡呼叫 `splice()` 100 次 | host kernel 收到 100 次 | host kernel 收到 0 次 | **gVisor 守住** | [Fig. 19](figures/fig19_host_kernel_trace.png) |
 | AI 攻擊者：收集 14 項 host 情報 | AI 依固定 prompt 寫的偵察腳本，預設權限 | 洩漏 12/14 | 洩漏 3/14 | **gVisor 守住大部分** | [Fig. 20](figures/fig20_ai_attacker_default.png) |
 | AI agent 攻擊者：收集 14 項 host 情報 | Agent 自己選指令、看輸出、再決定下一步，預設權限，各 3 次（環境不同，見第 9 節） | 洩漏 11–12/14 | 露出 3/14（agent 回報 1–3 項） | **gVisor 守住大部分** | [明細](experiments/ai_agent_attacker/results/default/summary.md) |
@@ -129,7 +156,24 @@ io_uring 是 Linux 的非同步 I/O 介面。小組 proposal 研究的 registere
 | runc | EPERM |
 | runsc | EPERM |
 
-Docker 的預設 seccomp 設定會擋 io_uring，gVisor 的 io_uring 預設停用（[Compatibility](https://gvisor.dev/docs/user_guide/compatibility/)）。兩邊回傳同樣的錯誤碼，所以這個實驗**無法判斷是哪一層擋下的**。開啟追蹤後，Sentry 的 log 裡找不到 `io_uring_setup` 的 entry 或 exit 紀錄（[Fig. 18](figures/fig18_io_uring_trace.png)），但這也不足以確定它沒有進入 Sentry。
+兩邊回傳同樣的錯誤碼，只看這個結果無法判斷是哪一層擋下的。開啟追蹤後，Sentry 的 log 裡也找不到 `io_uring_setup` 的紀錄（[Fig. 18](figures/fig18_io_uring_trace.png)）。
+
+**是哪一層擋下的？** 2026-12-25 在 OrbStack 環境補做對照：分別拿掉 Docker 的 seccomp 設定（`--security-opt seccomp=unconfined`）、加上 runsc 的 `--iouring`，並加測 `io_uring_register()`。腳本連續跑兩次，結果相同。[腳本](experiments/io_uring/run_io_uring.sh)、[輸出](experiments/io_uring/results.txt)。
+
+| Runtime | Docker seccomp | `io_uring_setup()` | `io_uring_register()` |
+|---|---|---|---|
+| Host（不在容器裡） | 無 | 成功 | 成功 |
+| runc | 預設 | EPERM | EPERM |
+| runc | 拿掉 | **成功** | **成功** |
+| runsc | 預設 | EPERM | EPERM |
+| runsc | 拿掉 | **ENOSYS** | **ENOSYS** |
+| runsc `--iouring` | 預設 | EPERM | EPERM |
+| runsc `--iouring` | 拿掉 | **成功** | **ENOSYS** |
+
+- 兩邊的 EPERM 都來自 Docker 的 seccomp 設定，拿掉之後就消失。
+- runc 只有這一層。拿掉後，容器就能直接使用 host kernel 的 io_uring。
+- gVisor 還有第二層：預設不提供 io_uring，回傳 ENOSYS（沒有這個功能）。
+- 打開 `--iouring` 後可以建立 ring，但 `io_uring_register()` 仍是 ENOSYS。這個版本的 gVisor 不支援小組 proposal 所需的 registered-file I/O。runsc 的說明把 `--iouring` 標為只供測試用。
 
 ### 7. 從 host kernel 這一側追蹤 system call
 
@@ -216,11 +260,10 @@ Docker 的預設 seccomp 設定會擋 io_uring，gVisor 的 io_uring 預設停�
 
 - 兩個歷史 CVE 都沒有重現。檔案相關的回合是基準測試；Dirty Pipe 的部分另外以第 7 節的 host kernel 追蹤，證明漏洞所在的程式碼路徑在 gVisor 下不會被執行。
 - 第 8 節的 AI 攻擊者實驗只用了一份腳本、跑一次；第 9 節的 agent 每種設定跑 3 次，但只用了一個模型。
-- 沒有量 gVisor 對 host 發出的 system call 數量，attack surface 的大小沒有數字。
-- io_uring 的拒絕位置還沒確認，也還沒測 `io_uring_register()`。
-- 每個實驗只在一個環境跑過，沒有在 benchmark 的環境重現。
+- 本子題只追蹤了 `splice` 與 `uname`。gVisor 對 host 發出的 system call 統計由 benchmark 子題量測，見 [`benchmark/results/2026-12-08-host-syscalls/`](../benchmark/results/2026-12-08-host-syscalls/README.md)。
+- 實驗分散在兩個環境（VMware x86_64、OrbStack arm64），沒有在 benchmark 的 WSL2 環境重現。
 - `cgroup` 的 CVE-2022-0492 原本列為選做，沒有執行。
 
 ## 截圖
 
-[`figures/`](figures/) 的檔名對應實驗紀錄 Word 檔的 Fig. 編號。Fig. 1 到 7 是環境安裝的截圖，沒有放進 repo。
+[`figures/`](figures/) 中 `fig` 開頭的檔名對應[實驗紀錄 Word 檔](Experiment_record.docx)的 Fig. 編號。Fig. 1 到 7 是環境安裝的截圖，沒有放進 repo。

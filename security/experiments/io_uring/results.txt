@@ -1,0 +1,36 @@
+host kernel 7.2.12-orbstack-00394-gbecdd6130068, runsc version release-20261123.2, runc version 1.3.4-0ubuntu1~24.04.1
+
+== host
+io_uring_setup: ok, returned 3
+io_uring_register(BUFFERS): ok, returned 0
+io_uring_register(FILES): ok, returned 0
+
+== runc, docker seccomp default
+io_uring_setup: failed, errno 1 (Operation not permitted)
+io_uring_register(BUFFERS): failed, errno 1 (Operation not permitted)
+io_uring_register(FILES): failed, errno 1 (Operation not permitted)
+
+== runc, docker seccomp unconfined
+io_uring_setup: ok, returned 3
+io_uring_register(BUFFERS): ok, returned 0
+io_uring_register(FILES): ok, returned 0
+
+== runsc, docker seccomp default
+io_uring_setup: failed, errno 1 (Operation not permitted)
+io_uring_register(BUFFERS): failed, errno 1 (Operation not permitted)
+io_uring_register(FILES): failed, errno 1 (Operation not permitted)
+
+== runsc, docker seccomp unconfined
+io_uring_setup: failed, errno 38 (Function not implemented)
+io_uring_register(BUFFERS): failed, errno 38 (Function not implemented)
+io_uring_register(FILES): failed, errno 38 (Function not implemented)
+
+== runsc-iouring, docker seccomp default
+io_uring_setup: failed, errno 1 (Operation not permitted)
+io_uring_register(BUFFERS): failed, errno 1 (Operation not permitted)
+io_uring_register(FILES): failed, errno 1 (Operation not permitted)
+
+== runsc-iouring, docker seccomp unconfined
+io_uring_setup: ok, returned 3
+io_uring_register(BUFFERS): failed, errno 38 (Function not implemented)
+io_uring_register(FILES): failed, errno 38 (Function not implemented)
