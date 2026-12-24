@@ -37,4 +37,4 @@
 - `benchmark/`、`improvements/`：runsc 的預設 systrap platform 在 VMware 的 Ubuntu VM（未開巢狀虛擬化）裡可以正常執行，沒有遇到 WSL2 的 seccomp 衝突。
 - `roadmap/`：CAP_SYSLOG 對照、Sentry 追蹤與 host kernel 追蹤可以當作「system call 由 Sentry 處理」的實驗佐證，截圖在 [`figures/`](figures/)。
 - `ai-llm/`：AI 攻擊者的 prompt、腳本與評分工具在 [`experiments/ai_attacker/`](experiments/ai_attacker/)，換一份 prompt 或 AI 就能重跑。Agent 版本在 [`experiments/ai_agent_attacker/`](experiments/ai_agent_attacker/)。
-- `improvements/`：gVisor 仍會回報 CPU 數量、記憶體總量與虛擬化產品名稱，可以當作資訊隔離的改進方向。io_uring 在 gVisor 預設不可用，可以當作相容性限制的實例。已實測 `io_uring_register()` 在 release-20261123.2 回傳 ENOSYS，加上 `--iouring` 也一樣。
+- `improvements/`：gVisor 仍會回報 CPU 數量、記憶體總量與虛擬化產品名稱，可以當作資訊隔離的改進方向。io_uring 在 gVisor 預設不可用，可以當作相容性限制的實例。已實測 `io_uring_register()` 在 release-20261123.2 回傳 ENOSYS，加上 `--iouring` 也一樣。請注意：`improvements/STATUS.md` 把 `io_uring_setup()` 的 EPERM 列為 gVisor 的相容性落差，但 EPERM 來自 Docker 的 seccomp，gVisor 本身回傳的是 ENOSYS，建議更新該段。
